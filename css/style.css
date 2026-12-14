@@ -138,3 +138,4 @@ footer a:hover{color:var(--ink)}
 dialog[open]{animation:pop .2s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+section.w{padding-top:clamp(72px,11vw,150px)}
