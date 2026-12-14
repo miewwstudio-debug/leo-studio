@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leo Studio</title>
-<meta name="claude:search" content="A very minimal website for Leo Studio, an anime-style background art studio: a full-width painted ruined-city artwork as the hero, a grid of detail crops, a list of commissions priced in US dollars, and a cart with a card or PayPal checkout. Clients sign in with email to place and track orders. Black and white with lots of white space, like an illustrator portfolio or a simple commission shop.">
+<meta name="claude:search" content="A very minimal website for Leo Studio, an anime-style background art studio: a full-width painted ruined-city artwork as the hero, a portfolio of anime background paintings and stream overlays (night bedroom, streaming desk, sunlit study with a cat, retro TV wall) with a full-screen viewer, a list of commissions priced in US dollars, and a cart with a card or PayPal checkout. Clients sign in with email to place and track orders. Black and white with lots of white space, like an illustrator portfolio or a simple commission shop.">
 <meta name="description" content="Leo Studio paints anime-style background art for games, music videos, novels and creators. Commission a scene and pay in USD.">
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="img/showcase-1-1280.webp" imagesrcset="img/showcase-1-800.webp 800w, img/showcase-1-1280.webp 1280w, img/showcase-1-1920.webp 1920w" imagesizes="100vw">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 
@@ -37,7 +37,7 @@
 </header>
 
 <section class="w" id="work">
-  <div class="sh"><h2>Work</h2><span class="note">Details from Background Showcase 1. More pieces coming soon.</span></div>
+  <div class="sh"><h2>Selected work</h2><span class="note">Backgrounds and stream overlays</span></div>
   <div class="grid" id="grid"></div>
 </section>
 
@@ -90,13 +90,13 @@
   <div class="ok" id="doneBody"></div>
 </dialog>
 
-<dialog id="lb" class="wide">
-  <div class="top"><span id="lbTitle"></span><button class="x" data-close aria-label="Close">×</button></div>
-  <div id="lbArt"></div>
+<dialog id="lb" class="viewer" aria-label="Artwork viewer">
+  <img id="lbImg" alt="">
+  <div class="vbar"><span><b id="lbTitle"></b> <span id="lbType" class="muted"></span></span><span class="vnav"><button id="lbPrev" aria-label="Previous">←</button><span id="lbIdx" class="muted"></span><button id="lbNext" aria-label="Next">→</button><button data-close aria-label="Close">×</button></span></div>
 </dialog>
 
-<script src="js/config.js?v=3"></script>
-<script src="js/store.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/store.js?v=4"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -105,12 +105,23 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* portfolio: real work plus empty slots */
 const works=[
- {t:'The wanderer',img:'img/detail-figure.webp',a:'A small figure standing alone among the ruins'},
- {t:'The last tower',img:'img/detail-tower.webp',a:'A ruined apartment tower in hazy golden light'},
- {t:'Parking',img:'img/detail-sign.webp',a:'A fallen parking sign half buried in rubble'}
+ {k:'showcase-1',t:'Background Showcase 1',c:'Background',a:'A ruined city in golden light, a small figure standing among the rubble',w:[800,1280,1920]},
+ {k:'night',t:'Background Showcase 2: Night',c:'Background',a:'An abandoned bedroom at night, moonlight through the window, overgrown plants and a gaming chair',big:1},
+ {k:'stream',t:'Stream Ending',c:'Stream overlay',a:'A streamer desk at night with a green-screen monitor for live content'},
+ {k:'study',t:'Afternoon Study',c:'Background',a:'A sunlit study with bookshelves, a computer and a cat sleeping on the desk'},
+ {k:'tv',t:'TV Wall',c:'Stream overlay',a:'A wall of retro televisions with transparent screens for overlays',big:1}
 ];
-$('#grid').innerHTML=works.map((w,i)=>`<button class="tile" data-w="${i}"><div class="im"><img src="${w.img}" width="800" height="600" alt="${w.a}" loading="lazy" decoding="async"></div><span>${w.t}</span></button>`).join('');
-$('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=works[+b.dataset.w];$('#lbTitle').textContent=w.t;$('#lbArt').innerHTML=`<img src="${w.img}" alt="${w.a}">`;$('#lb').showModal()});
+const src=(w,size)=>`img/${w.k}-${size}.webp`;
+const set=w=>(w.w||[800,1600]).map(n=>`${src(w,n)} ${n}w`).join(', ');
+$('#grid').innerHTML=works.slice(1).map((w,j)=>`<button class="tile${w.big?' big':''}" data-w="${j+1}"><div class="im"><img src="${src(w,800)}" srcset="${set(w)}" sizes="${w.big?'(min-width:1080px) 1000px, 100vw':'(min-width:720px) 50vw, 100vw'}" width="1600" height="900" alt="${w.a}" loading="lazy" decoding="async"></div><div class="cap"><span>${w.t}</span><span class="muted">${w.c}</span></div></button>`).join('');
+let cur=0;
+function show(i){cur=(i+works.length)%works.length;const w=works[cur],img=$('#lbImg');img.srcset=set(w);img.sizes='100vw';img.src=src(w,(w.w||[0,1600]).at(-1));img.alt=w.a;$('#lbTitle').textContent=w.t;$('#lbType').textContent=w.c;$('#lbIdx').textContent=`${cur+1} / ${works.length}`;if(!$('#lb').open)$('#lb').showModal()}
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b)show(+b.dataset.w)});
+document.querySelector('.hero .shot img').addEventListener('click',()=>show(0));
+$('#lbPrev').addEventListener('click',()=>show(cur-1));$('#lbNext').addEventListener('click',()=>show(cur+1));
+$('#lb').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
+$('#lb').addEventListener('click',e=>{if(e.target.id==='lb')$('#lb').close()});
+let tx=null;$('#lb').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});$('#lb').addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)show(cur+(d<0?1:-1));tx=null});
 
 /* services in USD */
 const products=[

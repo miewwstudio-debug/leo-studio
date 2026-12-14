@@ -139,3 +139,23 @@ dialog[open]{animation:pop .2s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 section.w{padding-top:clamp(72px,11vw,150px)}
+
+/* portfolio v2 */
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.4vw,28px) clamp(12px,2vw,24px)}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.tile{display:block;width:100%;cursor:zoom-in}
+.tile.big{grid-column:1/-1}
+.tile .im{aspect-ratio:16/9;border-radius:2px}
+.tile .cap{display:flex;justify-content:space-between;gap:12px;padding-top:12px;font-size:14px}
+.tile .cap span:first-child{color:var(--ink)}
+.hero .shot img{cursor:zoom-in}
+dialog.viewer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0;background:#0b0c0e;color:#ededea;display:none;flex-direction:column}
+dialog.viewer[open]{display:flex}
+dialog.viewer::backdrop{background:#0b0c0e}
+#lbImg{flex:1;min-height:0;width:100%;height:100%;object-fit:contain;padding:clamp(12px,3vw,40px) clamp(0px,3vw,40px) 0}
+.vbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(5vw,16px) max(16px,env(safe-area-inset-bottom));font-size:14px}
+.vbar b{font-weight:500}
+.vbar .muted{color:#8d8f93}
+.vnav{display:flex;align-items:center;gap:4px}
+.vnav button{min-width:44px;min-height:44px;font-size:18px;color:#ededea}
+.vnav button:hover{opacity:.7}
