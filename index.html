@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leo Studio</title>
+<meta name="claude:search" content="A very minimal website for Leo Studio, an anime-style background art studio: a painted ruined-city artwork as the hero, a simple portfolio grid, a list of commissions priced in US dollars, and a cart with a card or PayPal checkout. Clients sign in with email to place and track orders. Black and white with lots of white space, like an illustrator portfolio or a simple commission shop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav><div class="w">
+  <a class="logo" href="#top">Leo Studio</a>
+  <a class="n" href="#work">Work</a><a class="n" href="#services">Services</a><a class="n" href="#contact">Contact</a>
+  <a id="acct" href="account.html" style="font-size:15px">Sign in</a>
+  <button id="cartBtn" style="font-size:15px;min-height:44px">Cart (<span id="count">0</span>)</button>
+</div></nav>
+
+<header class="hero w" id="top">
+  <h1>Anime-style background art.</h1>
+  <p>A small studio painting worlds for games, music videos, novels and creators. Order here and pay in USD.</p>
+  <figure class="shot"><img src="img/showcase-1.jpg" alt="Painting of a ruined city in golden light, a small figure standing among the rubble"><figcaption>Background Showcase 1</figcaption></figure>
+</header>
+
+<section class="w" id="work">
+  <h2>Work</h2>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="w" id="services">
+  <h2>Services</h2>
+  <div id="items"></div>
+  <p class="note" style="margin-top:16px">Prices in USD. Commissions can start with a 50% deposit and include 2 revisions. Services and prices are placeholders.</p>
+</section>
+
+<section class="w" id="contact">
+  <h2>Contact</h2>
+  <div class="contact"><a href="mailto:hello@leostudio.example">hello@leostudio.example</a><span class="note">Placeholder address, not active yet.</span></div>
+</section>
+
+<footer class="w">© 2026 Leo Studio</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside id="drawer" aria-label="Cart">
+  <div class="top"><span>Cart</span><button class="x" id="closeCart" aria-label="Close">×</button></div>
+  <div id="lines"></div>
+  <div class="foot">
+    <div class="tot"><span>Total</span><span id="total">$0</span></div>
+    <button class="btn" id="toCheckout">Checkout</button>
+  </div>
+</aside>
+
+<dialog id="checkout">
+  <div class="top"><span>Checkout</span><button class="x" data-close aria-label="Close">×</button></div>
+  <form id="gate" novalidate>
+    <p class="muted" style="margin:0">Sign in with your email to place the order and track it later. Your cart stays here.</p>
+    <label>Email<input id="gMail" type="email" autocomplete="email"></label>
+    <div class="err" id="gErr"></div>
+    <button class="btn" type="submit" id="gBtn">Continue</button>
+  </form>
+  <form id="form" novalidate hidden>
+    <p class="note" style="margin:0">Signed in as <span id="who"></span></p>
+    <label>Name<input id="fName" autocomplete="name"></label>
+    <label>Brief<textarea id="fNote" rows="2" placeholder="Mood, references, size"></textarea></label>
+    <div class="opts"><label><input type="radio" name="pay" value="Card" checked>Card</label><label><input type="radio" name="pay" value="PayPal">PayPal</label></div>
+    <label class="chk"><input type="checkbox" id="fDp"> Pay 50% deposit (commissions)</label>
+    <div class="tot"><span>Due now</span><span id="payNow">$0</span></div>
+    <div class="err" id="err"></div>
+    <button class="btn" type="submit" id="payBtn">Place order</button>
+    <p class="note" style="margin:0" id="modeNote"></p>
+  </form>
+</dialog>
+
+<dialog id="done">
+  <div class="top"><span>Order placed</span><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="ok" id="doneBody"></div>
+</dialog>
+
+<dialog id="lb" class="wide">
+  <div class="top"><span id="lbTitle"></span><button class="x" data-close aria-label="Close">×</button></div>
+  <div id="lbArt"></div>
+</dialog>
+
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const usd=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* portfolio: real work plus empty slots */
+const works=[{t:'Background Showcase 1',img:'img/showcase-1.jpg'},{t:'Coming soon'},{t:'Coming soon'}];
+$('#grid').innerHTML=works.map((w,i)=>w.img?`<button class="tile" data-w="${i}"><div class="im"><img src="${w.img}" alt="${w.t}" loading="lazy"></div><span>${w.t}</span></button>`:`<div class="tile soon"><div class="im"></div><span>${w.t}</span></div>`).join('');
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=works[+b.dataset.w];$('#lbTitle').textContent=w.t;$('#lbArt').innerHTML=`<img src="${w.img}" alt="${w.t}">`;$('#lb').showModal()});
+
+/* services in USD */
+const products=[
+ {id:'bg',k:1,n:'Background illustration',p:60,d:'One full scene, 3840×2160, 7–10 days'},
+ {id:'bgchar',k:1,n:'Background + character',p:90,d:'Scene with one character, 10–14 days'},
+ {id:'concept',k:1,n:'Location concept art',p:30,d:'Three colour thumbnails, 3–5 days'},
+ {id:'stream',k:1,n:'Stream background',p:50,d:'Layered PSD for overlays or VTubers, 7–10 days'},
+ {id:'brush',n:'Brush pack',p:5,d:'30 brushes for Clip Studio & Procreate, instant download'},
+ {id:'wall',n:'Wallpaper pack',p:3,d:'10 wallpapers for desktop (4K) and phone, instant download'}
+];
+$('#items').innerHTML=products.map(p=>`<div class="row"><div><h3>${p.n}</h3><p>${p.d}</p></div><span>${usd(p.p)}</span><button class="add" data-add="${p.id}">Add</button></div>`).join('');
+
+/* cart */
+let cart={};
+try{cart=JSON.parse(localStorage.getItem('leoCartUsd')||'{}')||{}}catch(e){cart={}}
+const save=()=>{try{localStorage.setItem('leoCartUsd',JSON.stringify(cart))}catch(e){}};
+const byId=id=>products.find(p=>p.id===id);
+const total=()=>Object.entries(cart).reduce((s,[id,q])=>s+byId(id).p*q,0);
+const hasK=()=>Object.keys(cart).some(id=>byId(id).k);
+function drawCart(){
+  Object.keys(cart).forEach(id=>{if(!byId(id)||cart[id]<1)delete cart[id]});
+  const ids=Object.keys(cart);
+  $('#count').textContent=ids.reduce((s,id)=>s+cart[id],0);
+  $('#lines').innerHTML=ids.length?ids.map(id=>{const p=byId(id);return `<div class="cl"><span>${p.n}</span><span>${usd(p.p*cart[id])}</span><div class="qty"><button data-dec="${id}" aria-label="Remove one">−</button><span>${cart[id]}</span><button data-inc="${id}" aria-label="Add one">+</button></div></div>`}).join(''):'<p class="muted" style="font-size:15px">Your cart is empty.</p>';
+  $('#total').textContent=usd(total());
+  $('#toCheckout').disabled=!ids.length;
+  save();
+}
+const openCart=()=>{$('#drawer').classList.add('on');$('#scrim').classList.add('on')};
+const closeCart=()=>{$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')};
+$('#items').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;cart[b.dataset.add]=(cart[b.dataset.add]||0)+1;drawCart();openCart()});
+$('#lines').addEventListener('click',e=>{const i=e.target.closest('[data-inc]'),d=e.target.closest('[data-dec]');if(i)cart[i.dataset.inc]++;if(d)cart[d.dataset.dec]--;drawCart()});
+$('#cartBtn').addEventListener('click',openCart);
+$('#closeCart').addEventListener('click',closeCart);
+$('#scrim').addEventListener('click',closeCart);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCart()});
+
+/* checkout (simulated) */
+const payNow=()=>Object.entries(cart).reduce((s,[id,q])=>{const p=byId(id);return s+(p.k&&$('#fDp').checked?p.p*q/2:p.p*q)},0);
+const upd=()=>{$('#payNow').textContent=usd(payNow())};
+$('#toCheckout').addEventListener('click',()=>{closeCart();$('#fDp').disabled=!hasK();if(!hasK())$('#fDp').checked=false;$('#err').textContent='';upd();$('#checkout').showModal()});
+$('#fDp').addEventListener('change',upd);
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+/* sign-in gate + order */
+const C=window.LEO_CONFIG||{};
+const showForms=()=>{const u=Store.user();$('#gate').hidden=!!u;$('#form').hidden=!u;if(u)$('#who').textContent=u.email;$('#acct').textContent=u?'Account':'Sign in'};
+Store.onAuth(showForms);
+$('#modeNote').textContent=Store.live?'You will get a payment link after placing the order.':'Demo mode. Orders are saved only in this browser and no payment is taken.';
+$('#gate').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const m=$('#gMail').value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(m)){$('#gErr').textContent='Please enter a valid email.';return}
+  $('#gBtn').disabled=true;$('#gErr').textContent='';
+  try{const r=await Store.signIn(m);if(r.sent)$('#gErr').textContent='Check your inbox for a sign-in link, then come back to finish.'}
+  catch(err){$('#gErr').textContent=err.message||'Sign-in failed.'}
+  $('#gBtn').disabled=false;
+});
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const n=$('#fName').value.trim();
+  if(!n){$('#err').textContent='Please enter your name.';return}
+  const method=document.querySelector('input[name=pay]:checked').value;
+  const amt=payNow(),rest=total()-amt;
+  const items=Object.entries(cart).map(([id,q])=>({id,name:byId(id).n,qty:q,price:byId(id).p}));
+  $('#payBtn').disabled=true;$('#err').textContent='';
+  let o;
+  try{o=await Store.createOrder({name:n,brief:$('#fNote').value.trim(),items,total:total(),due:amt,deposit:$('#fDp').checked,method})}
+  catch(err){$('#err').textContent=err.message||'Could not place the order.';$('#payBtn').disabled=false;return}
+  $('#payBtn').disabled=false;
+  const link=method==='PayPal'?C.PAYMENT_LINK_PAYPAL:C.PAYMENT_LINK_CARD;
+  $('#doneBody').innerHTML=`<h1 style="font-size:28px">Thank you, ${esc(n)}.</h1><p class="muted" style="margin:0">Order ${esc(o.id)}. ${usd(amt)} via ${esc(method)}${rest?`, remaining ${usd(rest)} due on delivery`:''}.</p>${link?`<a class="btn" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center" href="${esc(link)}" target="_blank" rel="noopener">Pay ${usd(amt)}</a>`:'<p class="note" style="margin:0">Payment is not connected yet, so nothing was charged.</p>'}<a href="account.html" style="font-size:15px">Track this order in your account</a><button class="btn" data-close style="background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)">Done</button>`;
+  $('#doneBody [data-close]').addEventListener('click',()=>$('#done').close());
+  cart={};drawCart();$('#form').reset();
+  $('#checkout').close();$('#done').showModal();
+});
+Store.ready().then(showForms).catch(()=>{$('#gErr').textContent='Sign-in is unavailable right now.'});
+drawCart();
+}
+</script>
+</body>
+</html>

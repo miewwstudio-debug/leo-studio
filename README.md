@@ -1,0 +1,19 @@
+# Leo Studio
+
+Portfolio and commission shop for Leo Studio. Static site (GitHub Pages) + Supabase for client sign-in and orders.
+
+## Pages
+- `index.html` – portfolio, services (USD), cart, checkout. Clients sign in with email before placing an order.
+- `account.html` – clients see their orders and progress. The studio admin also sees all orders and changes their status.
+
+## Demo mode
+With `js/config.js` left empty, everything runs in the visitor's browser (localStorage). Sign in with `studio@leostudio.example` to see the studio view.
+
+## Going live
+1. **Supabase**: create a project at supabase.com. In SQL Editor run `supabase/schema.sql`.
+2. In Supabase > Authentication > URL Configuration, set Site URL to your GitHub Pages URL (e.g. `https://USERNAME.github.io/leo-studio/`) and add `.../account.html` and `.../index.html` to Redirect URLs.
+3. Copy Project URL and the **anon public** key into `js/config.js`. Never use the service_role key in this site.
+4. Sign in on the site once with your own email, then in SQL Editor run
+   `update public.profiles set is_admin = true where email = 'you@example.com';`
+5. **Payments**: create a Stripe Payment Link and/or PayPal.me link and put them in `js/config.js`. Mark orders as Paid in the studio view after checking the payment. (Automatic payment confirmation needs a webhook, e.g. a Supabase Edge Function – a later step.)
+6. **GitHub Pages**: repository Settings > Pages > Deploy from branch `main`, folder `/ (root)`.

@@ -1,0 +1,14 @@
+// Leo Studio settings.
+// Fill SUPABASE_URL and SUPABASE_ANON_KEY (Supabase > Project Settings > API) to turn on
+// real sign-in and saved orders. Both values are public by design; never put the
+// service_role key here. While they are empty the site runs in demo mode and keeps
+// everything in the visitor's own browser.
+window.LEO_CONFIG = {
+  SUPABASE_URL: '',
+  SUPABASE_ANON_KEY: '',
+  // Demo mode only: signing in with this email shows the studio's order view.
+  DEMO_STUDIO_EMAIL: 'studio@leostudio.example',
+  // Optional: Stripe Payment Link or PayPal.me link shown after an order is placed.
+  PAYMENT_LINK_CARD: '',
+  PAYMENT_LINK_PAYPAL: ''
+};

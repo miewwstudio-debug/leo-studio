@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leo Studio account</title>
+<meta name="claude:search" content="Client account page for Leo Studio: sign in with email, see your commission orders and their progress from payment to sketch, revision and final. The studio sees every order and updates its status. Minimal black and white layout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav><div class="w">
+  <a class="logo" href="index.html">Leo Studio</a>
+  <a class="n" href="index.html#work">Work</a><a class="n" href="index.html#services">Services</a>
+</div></nav>
+
+<main class="w acc">
+  <section id="signin" hidden style="padding:0">
+    <h1>Sign in</h1>
+    <p class="muted" style="margin:0;max-width:28em">Use the email you ordered with. We send a one-time link, no password needed.</p>
+    <form class="auth" id="authForm" novalidate>
+      <label>Email<input id="aMail" type="email" autocomplete="email"></label>
+      <button class="btn" type="submit" id="aBtn">Continue</button>
+      <button class="btn ghost" type="button" id="gBtn" hidden>Continue with Google</button>
+      <div class="err" id="aErr"></div>
+      <p class="note" id="demoNote" hidden style="margin:0">Demo mode: any email signs in instantly. Use studio@leostudio.example to see the studio view.</p>
+    </form>
+  </section>
+
+  <section id="dash" hidden style="padding:0">
+    <h1>Your orders</h1>
+    <div class="bar"><span id="who"></span><button id="out">Sign out</button></div>
+    <div class="tabs" id="tabs" hidden><button data-t="mine" aria-pressed="true">My orders</button><button data-t="studio" aria-pressed="false">Studio</button></div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const day=iso=>new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+let tab='mine';
+
+function row(o,studio){
+  const i=Store.STATUSES.indexOf(o.status);
+  const items=(o.items||[]).map(x=>`${esc(x.name)}${x.qty>1?' ×'+esc(x.qty):''}`).join(', ');
+  const right=studio
+    ?`<select data-k="${esc(o.key)}" aria-label="Status for ${esc(o.id)}">${Store.STATUSES.map(s=>`<option value="${s}"${s===o.status?' selected':''}>${Store.LABEL[s]}</option>`).join('')}</select>`
+    :`<span>${esc(Store.LABEL[o.status]||o.status)}</span>`;
+  return `<div class="ord"><div><h3>${items}</h3><p>${esc(o.id)} · ${day(o.created_at)} · ${usd(o.total)}${o.deposit?' (50% deposit)':''}${studio?' · '+esc(o.name)+' · '+esc(o.email):''}</p></div>${right}
+  <div class="track" aria-hidden="true">${Store.STATUSES.map((_,k)=>`<span class="${k<=i?'on':''}"></span>`).join('')}</div>
+  ${o.brief?`<p>Brief: ${esc(o.brief)}</p>`:''}</div>`;
+}
+
+async function draw(){
+  const u=Store.user();
+  $('#signin').hidden=!!u;$('#dash').hidden=!u;
+  if(!u)return;
+  $('#who').textContent='Signed in as '+u.email;
+  $('#tabs').hidden=!Store.isAdmin();
+  if(!Store.isAdmin())tab='mine';
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
+  document.querySelector('#dash h1').textContent=tab==='studio'?'All orders':'Your orders';
+  $('#list').innerHTML='<p class="muted">Loading…</p>';
+  try{
+    const list=tab==='studio'?await Store.allOrders():await Store.myOrders();
+    $('#list').innerHTML=list.length?list.map(o=>row(o,tab==='studio')).join(''):`<p class="muted">No orders yet. <a href="index.html#services">Browse services</a></p>`;
+  }catch(e){$('#list').innerHTML='<p class="err">Could not load orders.</p>'}
+}
+
+$('#authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const m=$('#aMail').value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(m)){$('#aErr').textContent='Please enter a valid email.';return}
+  $('#aBtn').disabled=true;$('#aErr').textContent='';
+  try{const r=await Store.signIn(m);if(r.sent)$('#aErr').textContent='Check your inbox for the sign-in link.'}
+  catch(err){$('#aErr').textContent=err.message||'Sign-in failed.'}
+  $('#aBtn').disabled=false;
+});
+$('#gBtn').addEventListener('click',()=>Store.signInGoogle().catch(err=>{$('#aErr').textContent=err.message}));
+$('#out').addEventListener('click',()=>Store.signOut());
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}});
+$('#list').addEventListener('change',async e=>{const s=e.target.closest('select[data-k]');if(!s)return;
+  try{await Store.setStatus(s.dataset.k,s.value);draw()}catch(err){alertBox('Could not update status.')}});
+const alertBox=t=>{$('#list').insertAdjacentHTML('afterbegin',`<p class="err">${esc(t)}</p>`)};
+
+$('#gBtn').hidden=!Store.live;$('#demoNote').hidden=Store.live;
+Store.onAuth(draw);
+Store.ready().catch(()=>{$('#signin').hidden=false;$('#aErr').textContent='Sign-in is unavailable right now.'});
+}
+</script>
+</body>
+</html>
