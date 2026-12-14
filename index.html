@@ -4,8 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leo Studio</title>
-<meta name="claude:search" content="A very minimal website for Leo Studio, an anime-style background art studio: a painted ruined-city artwork as the hero, a simple portfolio grid, a list of commissions priced in US dollars, and a cart with a card or PayPal checkout. Clients sign in with email to place and track orders. Black and white with lots of white space, like an illustrator portfolio or a simple commission shop.">
+<meta name="claude:search" content="A very minimal website for Leo Studio, an anime-style background art studio: a full-width painted ruined-city artwork as the hero, a grid of detail crops, a list of commissions priced in US dollars, and a cart with a card or PayPal checkout. Clients sign in with email to place and track orders. Black and white with lots of white space, like an illustrator portfolio or a simple commission shop.">
+<meta name="description" content="Leo Studio paints anime-style background art for games, music videos, novels and creators. Commission a scene and pay in USD.">
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Leo Studio">
+<meta property="og:description" content="Anime-style background art. Commissions open, priced in USD.">
+<meta property="og:image" content="img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23111214%27/%3E%3Cpath d=%27M10 8v16h12v-3h-9V8z%27 fill=%27%23fafaf8%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="img/showcase-1-1280.webp" imagesrcset="img/showcase-1-800.webp 800w, img/showcase-1-1280.webp 1280w, img/showcase-1-1920.webp 1920w" imagesizes="100vw">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -15,32 +25,34 @@
   <a class="logo" href="#top">Leo Studio</a>
   <a class="n" href="#work">Work</a><a class="n" href="#services">Services</a><a class="n" href="#contact">Contact</a>
   <a id="acct" href="account.html" style="font-size:15px">Sign in</a>
-  <button id="cartBtn" style="font-size:15px;min-height:44px">Cart (<span id="count">0</span>)</button>
+  <button id="cartBtn" style="font-size:15px;min-height:44px">Cart (<span id="count" style="display:inline-block">0</span>)</button>
 </div></nav>
 
-<header class="hero w" id="top">
-  <h1>Anime-style background art.</h1>
-  <p>A small studio painting worlds for games, music videos, novels and creators. Order here and pay in USD.</p>
-  <figure class="shot"><img src="img/showcase-1.jpg" alt="Painting of a ruined city in golden light, a small figure standing among the rubble"><figcaption>Background Showcase 1</figcaption></figure>
+<header class="hero" id="top">
+  <div class="w hl">
+    <h1>Anime-style<br>background art.</h1>
+    <div><p>A small studio painting worlds for games, music videos, novels and creators.</p><a class="cta" href="#services">Commission a scene</a></div>
+  </div>
+  <figure class="shot"><img src="img/showcase-1-1280.webp" srcset="img/showcase-1-800.webp 800w, img/showcase-1-1280.webp 1280w, img/showcase-1-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="Painting of a ruined city in golden light, a small figure standing among the rubble"><figcaption class="w"><span>Background Showcase 1</span><span>Digital painting, 2026</span></figcaption></figure>
 </header>
 
 <section class="w" id="work">
-  <h2>Work</h2>
+  <div class="sh"><h2>Work</h2><span class="note">Details from Background Showcase 1. More pieces coming soon.</span></div>
   <div class="grid" id="grid"></div>
 </section>
 
 <section class="w" id="services">
-  <h2>Services</h2>
+  <div class="sh"><h2>Services</h2><span class="note">Prices in USD</span></div>
   <div id="items"></div>
-  <p class="note" style="margin-top:16px">Prices in USD. Commissions can start with a 50% deposit and include 2 revisions. Services and prices are placeholders.</p>
+  <p class="note" style="margin-top:16px">Commissions start with a 50% deposit and include 2 revisions. Services and prices are placeholders.</p>
 </section>
 
 <section class="w" id="contact">
-  <h2>Contact</h2>
+  <div class="sh"><h2>Contact</h2></div>
   <div class="contact"><a href="mailto:hello@leostudio.example">hello@leostudio.example</a><span class="note">Placeholder address, not active yet.</span></div>
 </section>
 
-<footer class="w">© 2026 Leo Studio</footer>
+<footer class="w"><span>© 2026 Leo Studio</span><a href="account.html">Client account</a></footer>
 
 <div class="scrim" id="scrim"></div>
 <aside id="drawer" aria-label="Cart">
@@ -92,9 +104,13 @@ const usd=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximum
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* portfolio: real work plus empty slots */
-const works=[{t:'Background Showcase 1',img:'img/showcase-1.jpg'},{t:'Coming soon'},{t:'Coming soon'}];
-$('#grid').innerHTML=works.map((w,i)=>w.img?`<button class="tile" data-w="${i}"><div class="im"><img src="${w.img}" alt="${w.t}" loading="lazy"></div><span>${w.t}</span></button>`:`<div class="tile soon"><div class="im"></div><span>${w.t}</span></div>`).join('');
-$('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=works[+b.dataset.w];$('#lbTitle').textContent=w.t;$('#lbArt').innerHTML=`<img src="${w.img}" alt="${w.t}">`;$('#lb').showModal()});
+const works=[
+ {t:'The wanderer',img:'img/detail-figure.webp',a:'A small figure standing alone among the ruins'},
+ {t:'The last tower',img:'img/detail-tower.webp',a:'A ruined apartment tower in hazy golden light'},
+ {t:'Parking',img:'img/detail-sign.webp',a:'A fallen parking sign half buried in rubble'}
+];
+$('#grid').innerHTML=works.map((w,i)=>`<button class="tile" data-w="${i}"><div class="im"><img src="${w.img}" width="800" height="600" alt="${w.a}" loading="lazy" decoding="async"></div><span>${w.t}</span></button>`).join('');
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=works[+b.dataset.w];$('#lbTitle').textContent=w.t;$('#lbArt').innerHTML=`<img src="${w.img}" alt="${w.a}">`;$('#lb').showModal()});
 
 /* services in USD */
 const products=[
@@ -125,7 +141,8 @@ function drawCart(){
 }
 const openCart=()=>{$('#drawer').classList.add('on');$('#scrim').classList.add('on')};
 const closeCart=()=>{$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')};
-$('#items').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;cart[b.dataset.add]=(cart[b.dataset.add]||0)+1;drawCart();openCart()});
+$('#items').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;cart[b.dataset.add]=(cart[b.dataset.add]||0)+1;drawCart();const c=$('#count');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');openCart()});
+const nav=document.querySelector('nav');const onScroll=()=>nav.classList.toggle('s',scrollY>8);addEventListener('scroll',onScroll,{passive:true});onScroll();
 $('#lines').addEventListener('click',e=>{const i=e.target.closest('[data-inc]'),d=e.target.closest('[data-dec]');if(i)cart[i.dataset.inc]++;if(d)cart[d.dataset.dec]--;drawCart()});
 $('#cartBtn').addEventListener('click',openCart);
 $('#closeCart').addEventListener('click',closeCart);
