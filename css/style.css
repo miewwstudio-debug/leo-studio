@@ -401,3 +401,4 @@ body:has(.acc.wide) nav .w,body:has(.acc.wide) footer.w{max-width:1240px}
 }
 #recent .orow{grid-template-columns:minmax(0,1fr) auto auto}
 #recent .oid{display:none}
+.hero .shot video{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:86vh;object-fit:cover;background:#2b3238;cursor:zoom-in}

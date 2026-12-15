@@ -50,7 +50,8 @@
   let tx = null;
   $('#lb').addEventListener('touchstart', e => { tx = e.touches[0].clientX }, { passive: true });
   $('#lb').addEventListener('touchend', e => { if (tx === null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) show(cur + (d < 0 ? 1 : -1)); tx = null });
-  const heroImg = document.querySelector('.hero .shot img');
+  const heroImg = document.querySelector('.hero .shot img, .hero .shot video');
+  if (heroImg && heroImg.tagName === 'VIDEO' && matchMedia('(prefers-reduced-motion: reduce)').matches) { heroImg.removeAttribute('autoplay'); heroImg.pause() }
   if (heroImg) heroImg.addEventListener('click', () => show(0));
 
   // A half-width tile left alone in its row becomes full width, so rows never have a hole.
