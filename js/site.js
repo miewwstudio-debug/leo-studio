@@ -65,13 +65,14 @@
   const tile = (x, idx) => `<button class="tile${x.wide ? ' big' : ''}" data-w="${idx}"><div class="im"><img src="${esc(x.w.src800)}" srcset="${esc(wset(x.w))}" sizes="${x.wide ? '(min-width:1080px) 1000px, 100vw' : '(min-width:720px) 50vw, 100vw'}" width="1600" height="900" alt="${esc(x.w.alt || x.w.title)}" loading="lazy" decoding="async"></div><div class="cap"><span>${esc(x.w.title)}</span><span class="muted">${esc(x.w.category)}</span></div></button>`;
   const slug = t => 'sec-' + String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-  function drawWorks(el, works, { grouped = true, limit = 0 } = {}) {
+  function drawWorks(el, works, { grouped = true, limit = 0, uniform = false } = {}) {
     gallery = [HERO, ...works];
     const idx = w => works.indexOf(w) + 1;
     if (!works.length) { el.innerHTML = '<p class="muted">New work coming soon.</p>'; return }
     if (!grouped) {
       const list = limit ? works.slice(0, limit) : works;
-      el.innerHTML = `<div class="grid">${layout(list).map(x => tile(x, idx(x.w))).join('')}</div>`;
+      const lay = uniform ? list.map(w => ({ w, wide: false })) : layout(list);
+      el.innerHTML = `<div class="grid">${lay.map(x => tile(x, idx(x.w))).join('')}</div>`;
     } else {
       const cats = []; works.forEach(w => { if (!cats.includes(w.category)) cats.push(w.category) });
       const nav = $('#secnav');
@@ -202,7 +203,7 @@
   }
   const worksEl = $('[data-works]'), itemsEl = $('[data-services]');
   const jobs = [];
-  if (worksEl) jobs.push(Store.listWorks().then(w => drawWorks(worksEl, w, { grouped: worksEl.dataset.works !== 'flat', limit: +worksEl.dataset.limit || 0 })));
+  if (worksEl) jobs.push(Store.listWorks().then(w => drawWorks(worksEl, w, { grouped: worksEl.dataset.works !== 'flat', limit: +worksEl.dataset.limit || 0, uniform: 'uniform' in worksEl.dataset })));
   if (shop) jobs.push(Store.listServices().then(list => {
     products = list.map(s => ({ id: String(s.id), n: s.name, d: s.description, x: s.details || '', img: s.image || '', p: Number(s.price), k: !!s.commission }));
     if (itemsEl) drawServices(itemsEl, list, { limit: +itemsEl.dataset.limit || 0 });

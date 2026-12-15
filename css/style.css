@@ -375,3 +375,29 @@ select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radi
 .pw input{width:100%;padding-right:64px}
 .pw [data-show]{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
 #gate.authbox{margin-top:8px;max-width:none}
+
+/* tidy pass: home + dashboards */
+body[data-page=home] section.w{padding-top:clamp(64px,8vw,112px)}
+.how{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.how li{display:flex;flex-direction:column;gap:6px;padding:20px 24px 0 0}
+.how li+li{padding-left:24px;border-left:1px solid var(--line)}
+.how b{font-weight:500;font-size:16px}
+.how p{margin:0;font-size:14px;line-height:1.6}
+.how span{font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.how{grid-template-columns:1fr 1fr;row-gap:28px}.how li:nth-child(3){padding-left:0;border-left:0}}
+@media(max-width:520px){.how{grid-template-columns:1fr;row-gap:0}.how li,.how li+li{padding:16px 0;border-left:0;border-bottom:1px solid var(--line)}}
+
+body:has(.acc.wide) nav .w,body:has(.acc.wide) footer.w{max-width:1240px}
+.dmain .note{background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:6px;padding:10px 14px;line-height:1.7}
+.dmain .note .link{border-bottom:1px solid currentColor;color:var(--ink)}
+.dh{margin-bottom:20px}
+.stats{margin-bottom:32px}
+@media(max-width:860px){
+  .stats{grid-template-columns:1fr 1fr}
+  .stat{padding:14px 16px}
+  .side{border-bottom:1px solid var(--line);padding-bottom:12px}
+  .sidef{font-size:13px}
+  .sidef a,.sidef button{min-height:36px;padding:0 10px 0 0}
+}
+#recent .orow{grid-template-columns:minmax(0,1fr) auto auto}
+#recent .oid{display:none}
