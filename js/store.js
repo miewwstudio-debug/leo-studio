@@ -53,7 +53,7 @@
         if (!window.supabase) {
           await new Promise((res, rej) => {
             const s = document.createElement('script');
-            s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+            s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
             s.onload = res; s.onerror = rej; document.head.appendChild(s);
           });
         }

@@ -4,8 +4,9 @@
 // service_role key here. While they are empty the site runs in demo mode and keeps
 // everything in the visitor's own browser.
 window.LEO_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://cujtfizilqbrfrbfajgf.supabase.co',
+  // Publishable (anon) key: public by design, protected by row-level security.
+  SUPABASE_ANON_KEY: 'sb_publishable_Wx9a4Zxe66Y5vv6KHyVzgw_ZHy-cKz2',
   // Demo mode only: signing in with this email shows the studio's order view.
   DEMO_STUDIO_EMAIL: 'studio@leostudio.example',
   // Demo mode only (before Supabase is connected). Not a real secret: anyone can read this file.
