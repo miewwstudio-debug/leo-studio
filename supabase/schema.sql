@@ -227,3 +227,12 @@ create trigger on_order_updated after update on public.orders
 do $$ begin
   alter publication supabase_realtime add table public.notifications;
 exception when duplicate_object then null; when undefined_object then null; end $$;
+
+-- ---------- table permissions ----------
+grant usage on schema public to anon, authenticated;
+grant select on public.works, public.services to anon;
+grant select, insert, update, delete on public.works, public.services to authenticated;
+grant select, insert, update, delete on public.orders to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, update on public.notifications to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
