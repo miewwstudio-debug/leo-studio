@@ -8,6 +8,9 @@ window.LEO_CONFIG = {
   SUPABASE_ANON_KEY: '',
   // Demo mode only: signing in with this email shows the studio's order view.
   DEMO_STUDIO_EMAIL: 'studio@leostudio.example',
+  // Commission status shown next to Services. SLOTS_LEFT: a number, or null to hide.
+  COMMISSIONS_OPEN: true,
+  SLOTS_LEFT: null,
   // Optional: Stripe Payment Link or PayPal.me link shown after an order is placed.
   PAYMENT_LINK_CARD: '',
   PAYMENT_LINK_PAYPAL: ''

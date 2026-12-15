@@ -17,16 +17,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="img/showcase-1-1280.webp" imagesrcset="img/showcase-1-800.webp 800w, img/showcase-1-1280.webp 1280w, img/showcase-1-1920.webp 1920w" imagesizes="100vw">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 
 <nav><div class="w">
   <a class="logo" href="#top">Leo Studio</a>
-  <a class="n" href="#work">Work</a><a class="n" href="#services">Services</a><a class="n" href="#contact">Contact</a>
+  <a class="n" href="#work">Work</a><a class="n" href="#about">About</a><a class="n" href="#services">Services</a><a class="n" href="#contact">Contact</a>
   <a id="acct" href="account.html" style="font-size:15px">Sign in</a>
   <button id="cartBtn" style="font-size:15px;min-height:44px">Cart (<span id="count" style="display:inline-block">0</span>)</button>
-</div></nav>
+  <button id="menuBtn" aria-expanded="false" aria-controls="mmenu">Menu</button>
+</div>
+<div id="mmenu" class="w" hidden><a href="#work">Work</a><a href="#about">About</a><a href="#services">Services</a><a href="#contact">Contact</a><a href="account.html">Client account</a></div>
+</nav>
 
 <header class="hero" id="top">
   <div class="w hl">
@@ -41,10 +44,26 @@
   <div class="grid" id="grid"></div>
 </section>
 
+<section class="w" id="about">
+  <div class="sh"><h2>About</h2></div>
+  <div class="about">
+    <p class="lead">Leo Studio paints lived-in places: cities going quiet, bedrooms lit by the moon, sunny rooms where a cat sleeps on the desk.</p>
+    <div class="acol">
+      <p>Every piece is painted digitally by hand, with care for light, weather and the small objects that tell you someone lives there. The scenes are made to sit behind a story, a song or a stream without stealing the moment.</p>
+      <dl class="facts2">
+        <div><dt>We make</dt><dd>Backgrounds, stream overlays, location concept art</dd></div>
+        <div><dt>For</dt><dd>Games, visual novels, music videos, VTubers and streamers</dd></div>
+        <div><dt>Based in</dt><dd>Indonesia, working worldwide</dd></div>
+      </dl>
+      <p class="note">Draft text. The studio's own story will replace it.</p>
+    </div>
+  </div>
+</section>
+
 <section class="w" id="services">
-  <div class="sh"><h2>Services</h2><span class="note">Prices in USD</span></div>
+  <div class="sh"><h2>Services</h2><span class="note"><span id="slots">Commissions open</span> · Prices in USD</span></div>
   <div id="items"></div>
-  <p class="note" style="margin-top:16px">Commissions start with a 50% deposit and include 2 revisions. Services and prices are placeholders.</p>
+  <p class="note" style="margin-top:16px">Commissions start with a 50% deposit and include 2 revisions. See the <a href="terms.html">terms</a>. Services and prices are placeholders.</p>
 </section>
 
 <section class="w" id="contact">
@@ -52,7 +71,7 @@
   <div class="contact"><a href="mailto:hello@leostudio.example">hello@leostudio.example</a><span class="note">Placeholder address, not active yet.</span></div>
 </section>
 
-<footer class="w"><span>© 2026 Leo Studio</span><a href="account.html">Client account</a></footer>
+<footer class="w"><span>© 2026 Leo Studio</span><span class="fl"><a href="terms.html">Terms</a><a href="terms.html#privacy">Privacy</a><a href="account.html">Client account</a></span></footer>
 
 <div class="scrim" id="scrim"></div>
 <aside id="drawer" aria-label="Cart">
@@ -75,9 +94,11 @@
   <form id="form" novalidate hidden>
     <p class="note" style="margin:0">Signed in as <span id="who"></span></p>
     <label>Name<input id="fName" autocomplete="name"></label>
-    <label>Brief<textarea id="fNote" rows="2" placeholder="Mood, references, size"></textarea></label>
+    <label>Brief<textarea id="fNote" rows="2" placeholder="Mood, time of day, characters, size"></textarea></label>
+    <label>Reference links<input id="fRefs" type="url" placeholder="Google Drive, Pinterest, etc." inputmode="url"></label>
     <div class="opts"><label><input type="radio" name="pay" value="Card" checked>Card</label><label><input type="radio" name="pay" value="PayPal">PayPal</label></div>
     <label class="chk"><input type="checkbox" id="fDp"> Pay 50% deposit (commissions)</label>
+    <label class="chk"><input type="checkbox" id="fTos"> I agree to the <a href="terms.html" target="_blank" rel="noopener">terms</a></label>
     <div class="tot"><span>Due now</span><span id="payNow">$0</span></div>
     <div class="err" id="err"></div>
     <button class="btn" type="submit" id="payBtn">Place order</button>
@@ -95,8 +116,8 @@
   <div class="vbar"><span><b id="lbTitle"></b> <span id="lbType" class="muted"></span></span><span class="vnav"><button id="lbPrev" aria-label="Previous">←</button><span id="lbIdx" class="muted"></span><button id="lbNext" aria-label="Next">→</button><button data-close aria-label="Close">×</button></span></div>
 </dialog>
 
-<script src="js/config.js?v=4"></script>
-<script src="js/store.js?v=4"></script>
+<script src="js/config.js?v=5"></script>
+<script src="js/store.js?v=5"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -153,6 +174,8 @@ function drawCart(){
 const openCart=()=>{$('#drawer').classList.add('on');$('#scrim').classList.add('on')};
 const closeCart=()=>{$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')};
 $('#items').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;cart[b.dataset.add]=(cart[b.dataset.add]||0)+1;drawCart();const c=$('#count');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');openCart()});
+const mb=$('#menuBtn'),mm=$('#mmenu');mb.addEventListener('click',()=>{const o=mm.hidden;mm.hidden=!o;mb.setAttribute('aria-expanded',o);mb.textContent=o?'Close':'Menu'});mm.addEventListener('click',e=>{if(e.target.closest('a')){mm.hidden=true;mb.setAttribute('aria-expanded','false');mb.textContent='Menu'}});
+{const C0=window.LEO_CONFIG||{};if(C0.COMMISSIONS_OPEN===false)$('#slots').textContent='Commissions closed';else if(Number.isInteger(C0.SLOTS_LEFT))$('#slots').textContent=C0.SLOTS_LEFT>0?`${C0.SLOTS_LEFT} commission slot${C0.SLOTS_LEFT>1?'s':''} left`:'Commissions full, waitlist open';}
 const nav=document.querySelector('nav');const onScroll=()=>nav.classList.toggle('s',scrollY>8);addEventListener('scroll',onScroll,{passive:true});onScroll();
 $('#lines').addEventListener('click',e=>{const i=e.target.closest('[data-inc]'),d=e.target.closest('[data-dec]');if(i)cart[i.dataset.inc]++;if(d)cart[d.dataset.dec]--;drawCart()});
 $('#cartBtn').addEventListener('click',openCart);
@@ -184,12 +207,13 @@ $('#form').addEventListener('submit',async e=>{
   e.preventDefault();
   const n=$('#fName').value.trim();
   if(!n){$('#err').textContent='Please enter your name.';return}
+  if(!$('#fTos').checked){$('#err').textContent='Please agree to the terms.';return}
   const method=document.querySelector('input[name=pay]:checked').value;
   const amt=payNow(),rest=total()-amt;
   const items=Object.entries(cart).map(([id,q])=>({id,name:byId(id).n,qty:q,price:byId(id).p}));
   $('#payBtn').disabled=true;$('#err').textContent='';
   let o;
-  try{o=await Store.createOrder({name:n,brief:$('#fNote').value.trim(),items,total:total(),due:amt,deposit:$('#fDp').checked,method})}
+  try{o=await Store.createOrder({name:n,brief:[$('#fNote').value.trim(),$('#fRefs').value.trim()&&'References: '+$('#fRefs').value.trim()].filter(Boolean).join('\n'),items,total:total(),due:amt,deposit:$('#fDp').checked,method})}
   catch(err){$('#err').textContent=err.message||'Could not place the order.';$('#payBtn').disabled=false;return}
   $('#payBtn').disabled=false;
   const link=method==='PayPal'?C.PAYMENT_LINK_PAYPAL:C.PAYMENT_LINK_CARD;
