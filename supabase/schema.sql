@@ -126,3 +126,12 @@ select * from (values
   ('Brush pack','30 brushes for Clip Studio & Procreate, instant download',5,false,5),
   ('Wallpaper pack','10 wallpapers for desktop (4K) and phone, instant download',3,false,6)
 ) v where not exists (select 1 from public.services);
+
+-- ---------- v2: service thumbnails and long descriptions ----------
+alter table public.services add column if not exists image text not null default '';
+alter table public.services add column if not exists details text not null default '';
+update public.services set image = 'img/showcase-1-800.webp' where name = 'Background illustration' and image = '';
+update public.services set image = 'img/night-800.webp' where name in ('Background + character','Wallpaper pack') and image = '';
+update public.services set image = 'img/study-800.webp' where name = 'Location concept art' and image = '';
+update public.services set image = 'img/stream-800.webp' where name = 'Stream background' and image = '';
+update public.services set image = 'img/tv-800.webp' where name = 'Brush pack' and image = '';

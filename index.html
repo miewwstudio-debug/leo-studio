@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leo Studio</title>
-<meta name="claude:search" content="A very minimal website for Leo Studio, an anime-style background art studio: a full-width painted ruined-city artwork as the hero, a portfolio of anime background paintings and stream overlays (night bedroom, streaming desk, sunlit study with a cat, retro TV wall) with a full-screen viewer, a list of commissions priced in US dollars, and a cart with a card or PayPal checkout. Clients sign in with email to place and track orders. Black and white with lots of white space, like an illustrator portfolio or a simple commission shop.">
+<meta name="claude:search" content="A very minimal website for Leo Studio, an anime-style background art studio: a full-width painted ruined-city artwork as the hero, a portfolio grouped into sections (backgrounds, stream overlays) of anime paintings (night bedroom, streaming desk, sunlit study with a cat, retro TV wall) with a full-screen viewer, service cards with thumbnails, details and US dollar prices, and a cart with a card or PayPal checkout. Clients sign in with email to place and track orders. Black and white with lots of white space, like an illustrator portfolio or a simple commission shop.">
 <meta name="description" content="Leo Studio paints anime-style background art for games, music videos, novels and creators. Commission a scene and pay in USD.">
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="img/showcase-1-1280.webp" imagesrcset="img/showcase-1-800.webp 800w, img/showcase-1-1280.webp 1280w, img/showcase-1-1920.webp 1920w" imagesizes="100vw">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
 
@@ -41,7 +41,8 @@
 
 <section class="w" id="work">
   <div class="sh"><h2>Selected work</h2><span class="note">Backgrounds and stream overlays</span></div>
-  <div class="grid" id="grid"></div>
+  <div class="secnav" id="secnav"></div>
+  <div id="grid"></div>
 </section>
 
 <section class="w" id="about">
@@ -62,7 +63,7 @@
 
 <section class="w" id="services">
   <div class="sh"><h2>Services</h2><span class="note"><span id="slots">Commissions open</span> · Prices in USD</span></div>
-  <div id="items"></div>
+  <div class="cards" id="items"></div>
   <p class="note" style="margin-top:16px">Commissions start with a 50% deposit and include 2 revisions. See the <a href="terms.html">terms</a>. Services and prices are placeholders.</p>
 </section>
 
@@ -111,13 +112,18 @@
   <div class="ok" id="doneBody"></div>
 </dialog>
 
+<dialog id="svc" class="svc">
+  <div class="top"><span>Service</span><button class="x" data-close aria-label="Close">×</button></div>
+  <div id="svcBody"></div>
+</dialog>
+
 <dialog id="lb" class="viewer" aria-label="Artwork viewer">
   <img id="lbImg" alt="">
   <div class="vbar"><span><b id="lbTitle"></b> <span id="lbType" class="muted"></span></span><span class="vnav"><button id="lbPrev" aria-label="Previous">←</button><span id="lbIdx" class="muted"></span><button id="lbNext" aria-label="Next">→</button><button data-close aria-label="Close">×</button></span></div>
 </dialog>
 
-<script src="js/config.js?v=7"></script>
-<script src="js/store.js?v=7"></script>
+<script src="js/config.js?v=8"></script>
+<script src="js/store.js?v=8"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -128,9 +134,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const HERO={title:'Background Showcase 1',category:'Background',alt:'A ruined city in golden light, a small figure standing among the rubble',srcset:'img/showcase-1-800.webp 800w, img/showcase-1-1280.webp 1280w, img/showcase-1-1920.webp 1920w',src1600:'img/showcase-1-1920.webp'};
 let gallery=[HERO],products=[];
 const wset=w=>w.srcset||`${w.src800} 800w, ${w.src1600} 1600w`;
+const slug=t=>'sec-'+String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function drawWorks(works){
+  const cats=[];works.forEach(w=>{if(!cats.includes(w.category))cats.push(w.category)});
   gallery=[HERO,...works];
-  $('#grid').innerHTML=works.map((w,j)=>`<button class="tile${w.wide?' big':''}" data-w="${j+1}"><div class="im"><img src="${esc(w.src800)}" srcset="${esc(wset(w))}" sizes="${w.wide?'(min-width:1080px) 1000px, 100vw':'(min-width:720px) 50vw, 100vw'}" width="1600" height="900" alt="${esc(w.alt||w.title)}" loading="lazy" decoding="async"></div><div class="cap"><span>${esc(w.title)}</span><span class="muted">${esc(w.category)}</span></div></button>`).join('')||'<p class="muted">New work coming soon.</p>';
+  $('#secnav').innerHTML=cats.length>1?cats.map(c=>`<a href="#${slug(c)}">${esc(c)} <span class="muted">${works.filter(w=>w.category===c).length}</span></a>`).join(''):'';
+  $('#grid').innerHTML=cats.map(c=>`<div class="psec" id="${slug(c)}"><div class="psh"><h3>${esc(c)}</h3><span class="muted">${works.filter(w=>w.category===c).length} work${works.filter(w=>w.category===c).length>1?'s':''}</span></div><div class="grid">${
+    works.map((w,j)=>[w,j]).filter(([w])=>w.category===c).map(([w,j])=>`<button class="tile${w.wide?' big':''}" data-w="${j+1}"><div class="im"><img src="${esc(w.src800)}" srcset="${esc(wset(w))}" sizes="${w.wide?'(min-width:1080px) 1000px, 100vw':'(min-width:720px) 50vw, 100vw'}" width="1600" height="900" alt="${esc(w.alt||w.title)}" loading="lazy" decoding="async"></div><div class="cap"><span>${esc(w.title)}</span></div></button>`).join('')}</div></div>`).join('')||'<p class="muted">New work coming soon.</p>';
 }
 let cur=0;
 function show(i){cur=(i+gallery.length)%gallery.length;const w=gallery[cur],img=$('#lbImg');img.srcset=wset(w);img.sizes='100vw';img.src=w.src1600;img.alt=w.alt||w.title;$('#lbTitle').textContent=w.title;$('#lbType').textContent=w.category;$('#lbIdx').textContent=`${cur+1} / ${gallery.length}`;if(!$('#lb').open)$('#lb').showModal()}
@@ -142,9 +152,14 @@ $('#lb').addEventListener('click',e=>{if(e.target.id==='lb')$('#lb').close()});
 let tx=null;$('#lb').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});$('#lb').addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)show(cur+(d<0?1:-1));tx=null});
 
 function drawServices(list){
-  products=list.map(s=>({id:String(s.id),n:s.name,d:s.description,p:Number(s.price),k:!!s.commission}));
-  $('#items').innerHTML=products.map(p=>`<div class="row"><div><h3>${esc(p.n)}</h3><p>${esc(p.d)}</p></div><span>${usd(p.p)}</span><button class="add" data-add="${esc(p.id)}">Add</button></div>`).join('')||'<p class="muted">No services listed right now.</p>';
+  products=list.map(s=>({id:String(s.id),n:s.name,d:s.description,x:s.details||'',img:s.image||'',p:Number(s.price),k:!!s.commission}));
+  $('#items').innerHTML=products.map(p=>`<article class="card"><button class="cimg" data-info="${esc(p.id)}" aria-label="Details for ${esc(p.n)}">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" decoding="async" width="800" height="450">`:''}</button><div class="cb"><span class="ct muted">${p.k?'Commission':'Digital product'}</span><h3>${esc(p.n)}</h3><p>${esc(p.d)}</p></div><div class="cf"><span class="price">${usd(p.p)}</span><span class="ca">${p.x?`<button class="more" data-info="${esc(p.id)}">Details</button>`:''}<button class="add" data-add="${esc(p.id)}">Add</button></span></div></article>`).join('')||'<p class="muted">No services listed right now.</p>';
 }
+function info(id){const p=byId(id);if(!p)return;
+  $('#svcBody').innerHTML=`${p.img?`<img src="${esc(p.img)}" alt="">`:''}<span class="ct muted">${p.k?'Commission':'Digital product'}</span><h2 class="sv">${esc(p.n)}</h2><p class="muted">${esc(p.d)}</p>${p.x?`<p>${esc(p.x)}</p>`:''}<div class="cf"><span class="price">${usd(p.p)}${p.k?' <span class="muted" style="font-size:14px">50% deposit available</span>':''}</span><button class="btn" data-add="${esc(p.id)}">Add to cart</button></div>`;
+  $('#svc').showModal()}
+$('#items').addEventListener('click',e=>{const b=e.target.closest('[data-info]');if(b)info(b.dataset.info)});
+$('#svcBody').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;$('#svc').close();addToCart(b.dataset.add)});
 
 /* cart */
 let cart={};
@@ -164,7 +179,8 @@ function drawCart(){
 }
 const openCart=()=>{$('#drawer').classList.add('on');$('#scrim').classList.add('on')};
 const closeCart=()=>{$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')};
-$('#items').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;cart[b.dataset.add]=(cart[b.dataset.add]||0)+1;drawCart();const c=$('#count');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');openCart()});
+function addToCart(id){cart[id]=(cart[id]||0)+1;drawCart();const c=$('#count');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');openCart()}
+$('#items').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)addToCart(b.dataset.add)});
 const mb=$('#menuBtn'),mm=$('#mmenu');mb.addEventListener('click',()=>{const o=mm.hidden;mm.hidden=!o;mb.setAttribute('aria-expanded',o);mb.textContent=o?'Close':'Menu'});mm.addEventListener('click',e=>{if(e.target.closest('a')){mm.hidden=true;mb.setAttribute('aria-expanded','false');mb.textContent='Menu'}});
 {const C0=window.LEO_CONFIG||{};if(C0.COMMISSIONS_OPEN===false)$('#slots').textContent='Commissions closed';else if(Number.isInteger(C0.SLOTS_LEFT))$('#slots').textContent=C0.SLOTS_LEFT>0?`${C0.SLOTS_LEFT} commission slot${C0.SLOTS_LEFT>1?'s':''} left`:'Commissions full, waitlist open';}
 const nav=document.querySelector('nav');const onScroll=()=>nav.classList.toggle('s',scrollY>8);addEventListener('scroll',onScroll,{passive:true});onScroll();

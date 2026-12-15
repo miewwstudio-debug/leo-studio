@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
 <nav><div class="w">
@@ -52,8 +52,8 @@
           <label class="drop" id="drop"><input id="wFile" type="file" accept="image/png,image/jpeg,image/webp"><span id="dropText">Choose or drop an image (PNG, JPG or WebP)</span><img id="wPrev" alt="" hidden></label>
           <div class="edf">
             <label>Title<input id="wTitle" maxlength="80"></label>
-            <label>Category<input id="wCat" list="cats" maxlength="40" value="Background"></label>
-            <datalist id="cats"><option>Background</option><option>Stream overlay</option><option>Concept art</option><option>Illustration</option></datalist>
+            <label>Section<input id="wCat" list="cats" maxlength="40" value="Background" placeholder="Pick one or type a new section"></label>
+            <datalist id="cats"></datalist>
             <label>Description for screen readers<input id="wAlt" maxlength="200" placeholder="What is in the picture"></label>
             <label class="chk"><input type="checkbox" id="wWide"> Show wide (full row)</label>
             <div class="err" id="wErr"></div>
@@ -67,14 +67,21 @@
     <div id="p-services" hidden>
       <form class="ed" id="sForm" novalidate>
         <h3 id="sHead">Add service</h3>
+        <div class="ed2">
+        <div class="edf">
+          <label class="drop" id="sDrop"><input id="sFile" type="file" accept="image/png,image/jpeg,image/webp"><span id="sDropText">Thumbnail: choose or drop an image</span><img id="sPrev" alt="" hidden></label>
+          <button class="link" type="button" id="sNoImg" hidden style="align-self:flex-start">Remove thumbnail</button>
+        </div>
         <div class="edf">
           <label>Name<input id="sName" maxlength="80"></label>
-          <label>Description<input id="sDesc" maxlength="200" placeholder="What is included, size, delivery time"></label>
+          <label>Short description<input id="sDesc" maxlength="160" placeholder="One line: size, delivery time"></label>
+          <label>Full description<textarea id="sDet" rows="4" maxlength="1200" placeholder="What the client gets, the process, file formats, usage"></textarea></label>
           <label>Price in USD<input id="sPrice" type="number" min="0" step="0.01" inputmode="decimal"></label>
           <label class="chk"><input type="checkbox" id="sComm" checked> Commission (allows 50% deposit)</label>
           <label class="chk"><input type="checkbox" id="sActive" checked> Show on the website</label>
           <div class="err" id="sErr"></div>
           <div class="acts"><button class="btn" type="submit" id="sSave">Add service</button><button class="link" type="button" id="sCancel" hidden>Cancel</button></div>
+        </div>
         </div>
       </form>
       <div id="services"></div>
@@ -82,8 +89,8 @@
   </section>
 </main>
 
-<script src="js/config.js?v=7"></script>
-<script src="js/store.js?v=7"></script>
+<script src="js/config.js?v=8"></script>
+<script src="js/store.js?v=8"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -126,8 +133,12 @@ async function drawWorks(){
   const el=$('#works');el.innerHTML='<p class="muted">Loading…</p>';
   try{
     works=await Store.listWorks();
-    el.innerHTML=works.length?works.map((w,i)=>`<div class="arow"><img src="${esc(w.src800)}" alt="" loading="lazy"><div><h3>${esc(w.title)}</h3><p>${esc(w.category)}${w.wide?' · wide':''}</p></div>
-      <div class="acts2"><button data-mv="-1" data-id="${esc(w.id)}" aria-label="Move up"${i?'':' disabled'}>↑</button><button data-mv="1" data-id="${esc(w.id)}" aria-label="Move down"${i<works.length-1?'':' disabled'}>↓</button><button data-ed="${esc(w.id)}">Edit</button><button data-del="${esc(w.id)}">Delete</button></div></div>`).join(''):'<p class="muted">No artworks yet. Add the first one above.</p>';
+    const cats=[];works.forEach(w=>{if(!cats.includes(w.category))cats.push(w.category)});
+    $('#cats').innerHTML=[...new Set([...cats,'Background','Stream overlay','Concept art','Illustration'])].map(c=>`<option value="${esc(c)}">`).join('');
+    el.innerHTML=cats.length?cats.map((c,ci)=>{const items=works.filter(w=>w.category===c);return `<div class="asec"><div class="ash" data-cat="${esc(c)}"><input class="rn" value="${esc(c)}" aria-label="Section name" maxlength="40"><span class="muted">${items.length}</span>
+      <div class="acts2"><button data-rn aria-label="Save section name">Rename</button><button data-cmv="-1" aria-label="Move section up"${ci?'':' disabled'}>↑</button><button data-cmv="1" aria-label="Move section down"${ci<cats.length-1?'':' disabled'}>↓</button></div></div>
+      ${items.map((w,i)=>`<div class="arow"><img src="${esc(w.src800)}" alt="" loading="lazy"><div><h3>${esc(w.title)}</h3><p>${w.wide?'Wide':'Half width'}</p></div>
+      <div class="acts2"><button data-mv="-1" data-id="${esc(w.id)}" aria-label="Move up"${i?'':' disabled'}>↑</button><button data-mv="1" data-id="${esc(w.id)}" aria-label="Move down"${i<items.length-1?'':' disabled'}>↓</button><button data-ed="${esc(w.id)}">Edit</button><button data-del="${esc(w.id)}">Delete</button></div></div>`).join('')}</div>`}).join(''):'<p class="muted">No artworks yet. Add the first one above.</p>';
   }catch(e){fail(el,e)}
 }
 async function resize(file){
@@ -165,6 +176,8 @@ $('#wForm').addEventListener('submit',async e=>{
 $('#works').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   try{
+    if(b.dataset.cmv){await Store.moveCategory(b.closest('.ash').dataset.cat,+b.dataset.cmv);return drawWorks()}
+    if(b.hasAttribute('data-rn')){const h=b.closest('.ash');await Store.renameCategory(h.dataset.cat,h.querySelector('.rn').value);return drawWorks()}
     if(b.dataset.mv){await Store.moveItem('works',b.dataset.id,+b.dataset.mv);return drawWorks()}
     if(b.dataset.ed){const w=works.find(x=>String(x.id)===b.dataset.ed);editW=w.id;imgs=null;$('#wTitle').value=w.title;$('#wCat').value=w.category;$('#wAlt').value=w.alt||'';$('#wWide').checked=!!w.wide;$('#wPrev').src=w.src800;$('#wPrev').hidden=false;$('#dropText').textContent='Choose a new image to replace it (optional)';$('#wHead').textContent='Edit artwork';$('#wSave').textContent='Save changes';$('#wCancel').hidden=false;$('#wForm').scrollIntoView({behavior:'smooth'});return}
     if(b.dataset.del){if(b.dataset.sure){await Store.deleteWork(b.dataset.del);return drawWorks()}b.dataset.sure=1;b.textContent='Confirm delete';b.classList.add('danger');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete';b.classList.remove('danger')}},4000)}
@@ -176,18 +189,31 @@ async function drawServices(){
   const el=$('#services');el.innerHTML='<p class="muted">Loading…</p>';
   try{
     services=await Store.listServices(true);
-    el.innerHTML=services.length?services.map((s,i)=>`<div class="arow s${s.active?'':' off'}"><div><h3>${esc(s.name)}</h3><p>${esc(s.description)}</p><p>${usd(s.price)} · ${s.commission?'Commission':'Product'}${s.active?'':' · hidden'}</p></div>
+    el.innerHTML=services.length?services.map((s,i)=>`<div class="arow${s.active?'':' off'}">${s.image?`<img src="${esc(s.image)}" alt="" loading="lazy">`:'<span class="noimg"></span>'}<div><h3>${esc(s.name)}</h3><p>${esc(s.description)}</p><p>${usd(s.price)} · ${s.commission?'Commission':'Product'}${s.active?'':' · hidden'}</p></div>
       <div class="acts2"><button data-mv="-1" data-id="${esc(s.id)}" aria-label="Move up"${i?'':' disabled'}>↑</button><button data-mv="1" data-id="${esc(s.id)}" aria-label="Move down"${i<services.length-1?'':' disabled'}>↓</button><button data-ed="${esc(s.id)}">Edit</button><button data-del="${esc(s.id)}">Delete</button></div></div>`).join(''):'<p class="muted">No services yet. Add the first one above.</p>';
   }catch(e){fail(el,e)}
 }
-function resetS(){editS=null;$('#sForm').reset();$('#sComm').checked=true;$('#sActive').checked=true;$('#sHead').textContent='Add service';$('#sSave').textContent='Add service';$('#sCancel').hidden=true;$('#sErr').textContent=''}
+let simg=null,sRemove=false;
+async function spick(file){
+  $('#sErr').textContent='';if(!file)return;
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)){$('#sErr').textContent='Please choose a PNG, JPG or WebP image.';return}
+  $('#sDropText').textContent='Preparing image…';
+  try{simg=(await resize(file)).blob800;sRemove=false;$('#sPrev').src=URL.createObjectURL(simg);$('#sPrev').hidden=false;$('#sNoImg').hidden=false;$('#sDropText').textContent=file.name}
+  catch(e){$('#sErr').textContent=e.message;$('#sDropText').textContent='Thumbnail: choose or drop an image'}
+}
+$('#sFile').addEventListener('change',e=>spick(e.target.files[0]));
+['dragover','dragenter'].forEach(t=>$('#sDrop').addEventListener(t,e=>{e.preventDefault();$('#sDrop').classList.add('over')}));
+['dragleave','drop'].forEach(t=>$('#sDrop').addEventListener(t,()=>$('#sDrop').classList.remove('over')));
+$('#sDrop').addEventListener('drop',e=>{e.preventDefault();spick(e.dataTransfer.files[0])});
+$('#sNoImg').addEventListener('click',()=>{simg=null;sRemove=true;$('#sPrev').hidden=true;$('#sNoImg').hidden=true;$('#sDropText').textContent='Thumbnail: choose or drop an image'});
+function resetS(){editS=null;simg=null;sRemove=false;$('#sPrev').hidden=true;$('#sNoImg').hidden=true;$('#sDropText').textContent='Thumbnail: choose or drop an image';$('#sForm').reset();$('#sComm').checked=true;$('#sActive').checked=true;$('#sHead').textContent='Add service';$('#sSave').textContent='Add service';$('#sCancel').hidden=true;$('#sErr').textContent=''}
 $('#sCancel').addEventListener('click',resetS);
 $('#sForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('#sName').value.trim(),price=$('#sPrice').value;
   if(!name||price===''||!(+price>=0)){$('#sErr').textContent='Please enter a name and a price.';return}
   $('#sSave').disabled=true;$('#sErr').textContent='Saving…';
-  try{await Store.saveService({id:editS,name,description:$('#sDesc').value.trim(),price:+price,commission:$('#sComm').checked,active:$('#sActive').checked});resetS();await drawServices()}
+  try{await Store.saveService({id:editS,name,description:$('#sDesc').value.trim(),details:$('#sDet').value.trim(),blob800:simg,removeImage:sRemove,price:+price,commission:$('#sComm').checked,active:$('#sActive').checked});resetS();await drawServices()}
   catch(err){$('#sErr').textContent=err.message||'Could not save.'}
   $('#sSave').disabled=false;
 });
@@ -195,7 +221,7 @@ $('#services').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   try{
     if(b.dataset.mv){await Store.moveItem('services',b.dataset.id,+b.dataset.mv);return drawServices()}
-    if(b.dataset.ed){const s=services.find(x=>String(x.id)===b.dataset.ed);editS=s.id;$('#sName').value=s.name;$('#sDesc').value=s.description||'';$('#sPrice').value=s.price;$('#sComm').checked=!!s.commission;$('#sActive').checked=!!s.active;$('#sHead').textContent='Edit service';$('#sSave').textContent='Save changes';$('#sCancel').hidden=false;$('#sForm').scrollIntoView({behavior:'smooth'});return}
+    if(b.dataset.ed){const s=services.find(x=>String(x.id)===b.dataset.ed);editS=s.id;simg=null;sRemove=false;$('#sName').value=s.name;$('#sDesc').value=s.description||'';$('#sDet').value=s.details||'';if(s.image){$('#sPrev').src=s.image;$('#sPrev').hidden=false;$('#sNoImg').hidden=false;$('#sDropText').textContent='Choose a new image to replace it'}else{$('#sPrev').hidden=true;$('#sNoImg').hidden=true};$('#sPrice').value=s.price;$('#sComm').checked=!!s.commission;$('#sActive').checked=!!s.active;$('#sHead').textContent='Edit service';$('#sSave').textContent='Save changes';$('#sCancel').hidden=false;$('#sForm').scrollIntoView({behavior:'smooth'});return}
     if(b.dataset.del){if(b.dataset.sure){await Store.deleteService(b.dataset.del);return drawServices()}b.dataset.sure=1;b.textContent='Confirm delete';b.classList.add('danger');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete';b.classList.remove('danger')}},4000)}
   }catch(err){fail($('#services'),err)}
 });

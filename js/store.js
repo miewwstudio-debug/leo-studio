@@ -9,17 +9,17 @@
   // Starting catalog. In live mode supabase/schema.sql seeds the same rows.
   const DEFAULT_WORKS = [
     { id: 'night', title: 'Background Showcase 2: Night', category: 'Background', alt: 'An abandoned bedroom at night, moonlight through the window, overgrown plants and a gaming chair', src800: 'img/night-800.webp', src1600: 'img/night-1600.webp', wide: true, sort: 1 },
-    { id: 'stream', title: 'Stream Ending', category: 'Stream overlay', alt: 'A streamer desk at night with a green-screen monitor for live content', src800: 'img/stream-800.webp', src1600: 'img/stream-1600.webp', wide: false, sort: 2 },
+    { id: 'stream', title: 'Stream Ending', category: 'Stream overlay', alt: 'A streamer desk at night with a green-screen monitor for live content', src800: 'img/stream-800.webp', src1600: 'img/stream-1600.webp', wide: false, image: 'img/stream-800.webp', details: 'A background made for live streams and VTubers, delivered as a layered PSD so you can move elements, add your model or place screens and alerts.', sort: 2 },
     { id: 'study', title: 'Afternoon Study', category: 'Background', alt: 'A sunlit study with bookshelves, a computer and a cat sleeping on the desk', src800: 'img/study-800.webp', src1600: 'img/study-1600.webp', wide: false, sort: 3 },
     { id: 'tv', title: 'TV Wall', category: 'Stream overlay', alt: 'A wall of retro televisions with transparent screens for overlays', src800: 'img/tv-800.webp', src1600: 'img/tv-1600.webp', wide: true, sort: 4 }
   ];
   const DEFAULT_SERVICES = [
-    { id: 'bg', name: 'Background illustration', description: 'One full scene, 3840×2160, 7–10 days', price: 60, commission: true, active: true, sort: 1 },
-    { id: 'bgchar', name: 'Background + character', description: 'Scene with one character, 10–14 days', price: 90, commission: true, active: true, sort: 2 },
-    { id: 'concept', name: 'Location concept art', description: 'Three colour thumbnails, 3–5 days', price: 30, commission: true, active: true, sort: 3 },
+    { id: 'bg', name: 'Background illustration', description: 'One full scene, 3840×2160, 7–10 days', price: 60, commission: true, active: true, image: 'img/showcase-1-800.webp', details: 'A complete painted scene, from sketch to final lighting. Ideal for game screens, visual novel backgrounds, music video stills or cover art. You get a high-resolution PNG plus a web-ready copy.', sort: 1 },
+    { id: 'bgchar', name: 'Background + character', description: 'Scene with one character, 10–14 days', price: 90, commission: true, active: true, image: 'img/night-800.webp', details: 'A full background with one character placed in the scene, as a silhouette or with simple detail. Good for key art, song covers and story moments.', sort: 2 },
+    { id: 'concept', name: 'Location concept art', description: 'Three colour thumbnails, 3–5 days', price: 30, commission: true, active: true, image: 'img/study-800.webp', details: 'Three quick colour thumbnails to explore the mood, light and layout of a place before a full painting. Handy for game and film pre-production.', sort: 3 },
     { id: 'stream', name: 'Stream background', description: 'Layered PSD for overlays or VTubers, 7–10 days', price: 50, commission: true, active: true, sort: 4 },
-    { id: 'brush', name: 'Brush pack', description: '30 brushes for Clip Studio & Procreate, instant download', price: 5, commission: false, active: true, sort: 5 },
-    { id: 'wall', name: 'Wallpaper pack', description: '10 wallpapers for desktop (4K) and phone, instant download', price: 3, commission: false, active: true, sort: 6 }
+    { id: 'brush', name: 'Brush pack', description: '30 brushes for Clip Studio & Procreate, instant download', price: 5, commission: false, active: true, image: 'img/tv-800.webp', details: 'The brushes used in our paintings: rubble, leaves, haze, light rays and paper. For Clip Studio Paint and Procreate. Download right after payment.', sort: 5 },
+    { id: 'wall', name: 'Wallpaper pack', description: '10 wallpapers for desktop (4K) and phone, instant download', price: 3, commission: false, active: true, image: 'img/night-800.webp', details: 'Ten wallpapers from the studio portfolio, sized for 4K desktops and phones. Download right after payment.', sort: 6 }
   ];
 
   const listeners = [];
@@ -193,11 +193,39 @@
     ls.set('leoWorks', (await listWorks()).filter(x => x.id !== id));
   }
 
+  async function categories() {
+    const seen = [];
+    (await listWorks()).forEach(w => { if (!seen.includes(w.category)) seen.push(w.category) });
+    return seen;
+  }
+
+  // Move a whole section (all works of one category) before or after its neighbour.
+  async function moveCategory(cat, dir) {
+    need(admin);
+    const list = await listWorks(), cats = [];
+    list.forEach(w => { if (!cats.includes(w.category)) cats.push(w.category) });
+    const i = cats.indexOf(cat), j = i + dir;
+    if (i < 0 || j < 0 || j >= cats.length) return;
+    [cats[i], cats[j]] = [cats[j], cats[i]];
+    const sorted = cats.flatMap(c => list.filter(w => w.category === c));
+    sorted.forEach((w, k) => w.sort = k + 1);
+    if (live) { for (const w of sorted) { const { error } = await sb.from('works').update({ sort: w.sort }).eq('id', w.id); if (error) throw error } return }
+    ls.set('leoWorks', sorted);
+  }
+
+  async function renameCategory(from, to) {
+    need(admin);
+    to = String(to || '').trim(); if (!to || to === from) return;
+    if (live) { const { error } = await sb.from('works').update({ category: to }).eq('category', from); if (error) throw error; return }
+    const list = await listWorks(); list.forEach(w => { if (w.category === from) w.category = to }); ls.set('leoWorks', list);
+  }
+
   async function moveItem(kind, id, dir) {
     need(admin);
     const list = kind === 'works' ? await listWorks() : await listServices(true);
     const i = list.findIndex(x => x.id === id), j = i + dir;
     if (i < 0 || j < 0 || j >= list.length) return;
+    if (kind === 'works' && list[i].category !== list[j].category) return;
     [list[i], list[j]] = [list[j], list[i]];
     list.forEach((x, k) => x.sort = k + 1);
     if (live) {
@@ -215,7 +243,10 @@
       const { data, error } = await sb.from('services').select('*').order('sort');
       if (error) throw error;
       list = data;
-    } else list = ls.get('leoServices', DEFAULT_SERVICES).slice().sort(bySort);
+    } else {
+      list = ls.get('leoServices', DEFAULT_SERVICES).slice().sort(bySort);
+      list.forEach(x => { const d = DEFAULT_SERVICES.find(y => y.id === x.id); if (d && x.image === undefined) { x.image = d.image; x.details = d.details } });
+    }
     return includeHidden ? list : list.filter(s => s.active);
   }
 
@@ -224,7 +255,9 @@
     need(admin);
     const price = Math.round(Number(s.price) * 100) / 100;
     if (!s.name || !(price >= 0)) throw new Error('Please enter a name and a price.');
-    const row = { name: s.name, description: s.description || '', price, commission: !!s.commission, active: s.active !== false };
+    const row = { name: s.name, description: s.description || '', details: s.details || '', price, commission: !!s.commission, active: s.active !== false };
+    if (s.blob800) row.image = live ? await uploadImage(s.blob800, 'service.webp') : await blobToDataURL(s.blob800);
+    else if (s.removeImage) row.image = '';
     const list = await listServices(true);
     const old = s.id ? list.find(x => x.id === s.id) : null;
     if (live) {
@@ -251,7 +284,7 @@
   window.Store = {
     live, STATUSES, LABEL, ready, signIn, signInGoogle, signOut,
     createOrder, myOrders, allOrders, setStatus,
-    listWorks, saveWork, deleteWork, listServices, saveService, deleteService, moveItem, resetDemo,
+    listWorks, saveWork, deleteWork, categories, moveCategory, renameCategory, listServices, saveService, deleteService, moveItem, resetDemo,
     user: () => user, isAdmin: () => admin, onAuth: f => listeners.push(f)
   };
 })();
