@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="img/showcase-1-1280.webp" imagesrcset="img/showcase-1-800.webp 800w, img/showcase-1-1280.webp 1280w, img/showcase-1-1920.webp 1920w" imagesizes="100vw">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 
@@ -116,27 +116,24 @@
   <div class="vbar"><span><b id="lbTitle"></b> <span id="lbType" class="muted"></span></span><span class="vnav"><button id="lbPrev" aria-label="Previous">←</button><span id="lbIdx" class="muted"></span><button id="lbNext" aria-label="Next">→</button><button data-close aria-label="Close">×</button></span></div>
 </dialog>
 
-<script src="js/config.js?v=5"></script>
-<script src="js/store.js?v=5"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/store.js?v=7"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const usd=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* portfolio: real work plus empty slots */
-const works=[
- {k:'showcase-1',t:'Background Showcase 1',c:'Background',a:'A ruined city in golden light, a small figure standing among the rubble',w:[800,1280,1920]},
- {k:'night',t:'Background Showcase 2: Night',c:'Background',a:'An abandoned bedroom at night, moonlight through the window, overgrown plants and a gaming chair',big:1},
- {k:'stream',t:'Stream Ending',c:'Stream overlay',a:'A streamer desk at night with a green-screen monitor for live content'},
- {k:'study',t:'Afternoon Study',c:'Background',a:'A sunlit study with bookshelves, a computer and a cat sleeping on the desk'},
- {k:'tv',t:'TV Wall',c:'Stream overlay',a:'A wall of retro televisions with transparent screens for overlays',big:1}
-];
-const src=(w,size)=>`img/${w.k}-${size}.webp`;
-const set=w=>(w.w||[800,1600]).map(n=>`${src(w,n)} ${n}w`).join(', ');
-$('#grid').innerHTML=works.slice(1).map((w,j)=>`<button class="tile${w.big?' big':''}" data-w="${j+1}"><div class="im"><img src="${src(w,800)}" srcset="${set(w)}" sizes="${w.big?'(min-width:1080px) 1000px, 100vw':'(min-width:720px) 50vw, 100vw'}" width="1600" height="900" alt="${w.a}" loading="lazy" decoding="async"></div><div class="cap"><span>${w.t}</span><span class="muted">${w.c}</span></div></button>`).join('');
+/* portfolio + services: loaded from the studio's data (admin.html) */
+const HERO={title:'Background Showcase 1',category:'Background',alt:'A ruined city in golden light, a small figure standing among the rubble',srcset:'img/showcase-1-800.webp 800w, img/showcase-1-1280.webp 1280w, img/showcase-1-1920.webp 1920w',src1600:'img/showcase-1-1920.webp'};
+let gallery=[HERO],products=[];
+const wset=w=>w.srcset||`${w.src800} 800w, ${w.src1600} 1600w`;
+function drawWorks(works){
+  gallery=[HERO,...works];
+  $('#grid').innerHTML=works.map((w,j)=>`<button class="tile${w.wide?' big':''}" data-w="${j+1}"><div class="im"><img src="${esc(w.src800)}" srcset="${esc(wset(w))}" sizes="${w.wide?'(min-width:1080px) 1000px, 100vw':'(min-width:720px) 50vw, 100vw'}" width="1600" height="900" alt="${esc(w.alt||w.title)}" loading="lazy" decoding="async"></div><div class="cap"><span>${esc(w.title)}</span><span class="muted">${esc(w.category)}</span></div></button>`).join('')||'<p class="muted">New work coming soon.</p>';
+}
 let cur=0;
-function show(i){cur=(i+works.length)%works.length;const w=works[cur],img=$('#lbImg');img.srcset=set(w);img.sizes='100vw';img.src=src(w,(w.w||[0,1600]).at(-1));img.alt=w.a;$('#lbTitle').textContent=w.t;$('#lbType').textContent=w.c;$('#lbIdx').textContent=`${cur+1} / ${works.length}`;if(!$('#lb').open)$('#lb').showModal()}
+function show(i){cur=(i+gallery.length)%gallery.length;const w=gallery[cur],img=$('#lbImg');img.srcset=wset(w);img.sizes='100vw';img.src=w.src1600;img.alt=w.alt||w.title;$('#lbTitle').textContent=w.title;$('#lbType').textContent=w.category;$('#lbIdx').textContent=`${cur+1} / ${gallery.length}`;if(!$('#lb').open)$('#lb').showModal()}
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b)show(+b.dataset.w)});
 document.querySelector('.hero .shot img').addEventListener('click',()=>show(0));
 $('#lbPrev').addEventListener('click',()=>show(cur-1));$('#lbNext').addEventListener('click',()=>show(cur+1));
@@ -144,24 +141,18 @@ $('#lb').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(cur-1);if(e.
 $('#lb').addEventListener('click',e=>{if(e.target.id==='lb')$('#lb').close()});
 let tx=null;$('#lb').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});$('#lb').addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)show(cur+(d<0?1:-1));tx=null});
 
-/* services in USD */
-const products=[
- {id:'bg',k:1,n:'Background illustration',p:60,d:'One full scene, 3840×2160, 7–10 days'},
- {id:'bgchar',k:1,n:'Background + character',p:90,d:'Scene with one character, 10–14 days'},
- {id:'concept',k:1,n:'Location concept art',p:30,d:'Three colour thumbnails, 3–5 days'},
- {id:'stream',k:1,n:'Stream background',p:50,d:'Layered PSD for overlays or VTubers, 7–10 days'},
- {id:'brush',n:'Brush pack',p:5,d:'30 brushes for Clip Studio & Procreate, instant download'},
- {id:'wall',n:'Wallpaper pack',p:3,d:'10 wallpapers for desktop (4K) and phone, instant download'}
-];
-$('#items').innerHTML=products.map(p=>`<div class="row"><div><h3>${p.n}</h3><p>${p.d}</p></div><span>${usd(p.p)}</span><button class="add" data-add="${p.id}">Add</button></div>`).join('');
+function drawServices(list){
+  products=list.map(s=>({id:String(s.id),n:s.name,d:s.description,p:Number(s.price),k:!!s.commission}));
+  $('#items').innerHTML=products.map(p=>`<div class="row"><div><h3>${esc(p.n)}</h3><p>${esc(p.d)}</p></div><span>${usd(p.p)}</span><button class="add" data-add="${esc(p.id)}">Add</button></div>`).join('')||'<p class="muted">No services listed right now.</p>';
+}
 
 /* cart */
 let cart={};
 try{cart=JSON.parse(localStorage.getItem('leoCartUsd')||'{}')||{}}catch(e){cart={}}
 const save=()=>{try{localStorage.setItem('leoCartUsd',JSON.stringify(cart))}catch(e){}};
 const byId=id=>products.find(p=>p.id===id);
-const total=()=>Object.entries(cart).reduce((s,[id,q])=>s+byId(id).p*q,0);
-const hasK=()=>Object.keys(cart).some(id=>byId(id).k);
+const total=()=>Object.entries(cart).reduce((s,[id,q])=>s+(byId(id)?byId(id).p*q:0),0);
+const hasK=()=>Object.keys(cart).some(id=>byId(id)&&byId(id).k);
 function drawCart(){
   Object.keys(cart).forEach(id=>{if(!byId(id)||cart[id]<1)delete cart[id]});
   const ids=Object.keys(cart);
@@ -223,7 +214,7 @@ $('#form').addEventListener('submit',async e=>{
   $('#checkout').close();$('#done').showModal();
 });
 Store.ready().then(showForms).catch(()=>{$('#gErr').textContent='Sign-in is unavailable right now.'});
-drawCart();
+Promise.all([Store.listWorks(),Store.listServices()]).then(([w,sv])=>{drawWorks(w);drawServices(sv);drawCart()}).catch(()=>{$('#items').innerHTML='<p class="muted">Could not load services. Please refresh.</p>'});
 }
 </script>
 </body>

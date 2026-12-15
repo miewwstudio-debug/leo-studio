@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 
@@ -28,20 +28,20 @@
       <button class="btn" type="submit" id="aBtn">Continue</button>
       <button class="btn ghost" type="button" id="gBtn" hidden>Continue with Google</button>
       <div class="err" id="aErr"></div>
-      <p class="note" id="demoNote" hidden style="margin:0">Demo mode: any email signs in instantly. Use studio@leostudio.example to see the studio view.</p>
+      <p class="note" id="demoNote" hidden style="margin:0">Demo mode: any email signs in instantly. Use studio@leostudio.example for the studio admin.</p>
     </form>
   </section>
 
   <section id="dash" hidden style="padding:0">
     <h1>Your orders</h1>
     <div class="bar"><span id="who"></span><button id="out">Sign out</button></div>
-    <div class="tabs" id="tabs" hidden><button data-t="mine" aria-pressed="true">My orders</button><button data-t="studio" aria-pressed="false">Studio</button></div>
+    <p id="adminLink" hidden><a href="admin.html">Open studio admin →</a></p>
     <div id="list"></div>
   </section>
 </main>
 
-<script src="js/config.js?v=5"></script>
-<script src="js/store.js?v=5"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/store.js?v=7"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -66,10 +66,7 @@ async function draw(){
   $('#signin').hidden=!!u;$('#dash').hidden=!u;
   if(!u)return;
   $('#who').textContent='Signed in as '+u.email;
-  $('#tabs').hidden=!Store.isAdmin();
-  if(!Store.isAdmin())tab='mine';
-  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
-  document.querySelector('#dash h1').textContent=tab==='studio'?'All orders':'Your orders';
+  $('#adminLink').hidden=!Store.isAdmin();
   $('#list').innerHTML='<p class="muted">Loading…</p>';
   try{
     const list=tab==='studio'?await Store.allOrders():await Store.myOrders();
@@ -88,7 +85,6 @@ $('#authForm').addEventListener('submit',async e=>{
 });
 $('#gBtn').addEventListener('click',()=>Store.signInGoogle().catch(err=>{$('#aErr').textContent=err.message}));
 $('#out').addEventListener('click',()=>Store.signOut());
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}});
 $('#list').addEventListener('change',async e=>{const s=e.target.closest('select[data-k]');if(!s)return;
   try{await Store.setStatus(s.dataset.k,s.value);draw()}catch(err){alertBox('Could not update status.')}});
 const alertBox=t=>{$('#list').insertAdjacentHTML('afterbegin',`<p class="err">${esc(t)}</p>`)};

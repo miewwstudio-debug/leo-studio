@@ -60,3 +60,69 @@ create policy "admin update" on public.orders for update using (public.is_admin(
 
 -- After you sign in on the site once, make yourself the studio admin:
 -- update public.profiles set is_admin = true where email = 'YOUR-EMAIL@example.com';
+
+-- ---------- Portfolio and services (managed from admin.html) ----------
+
+create table if not exists public.works (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  category text not null default 'Background',
+  alt text not null default '',
+  src800 text not null,
+  src1600 text not null,
+  wide boolean not null default false,
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.services (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  description text not null default '',
+  price numeric(10,2) not null check (price >= 0),
+  commission boolean not null default true,
+  active boolean not null default true,
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+alter table public.works enable row level security;
+alter table public.services enable row level security;
+
+drop policy if exists "public read works" on public.works;
+create policy "public read works" on public.works for select using (true);
+drop policy if exists "admin write works" on public.works;
+create policy "admin write works" on public.works for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "public read services" on public.services;
+create policy "public read services" on public.services for select using (active or public.is_admin());
+drop policy if exists "admin write services" on public.services;
+create policy "admin write services" on public.services for all using (public.is_admin()) with check (public.is_admin());
+
+-- Public image bucket; only the studio can upload or delete.
+insert into storage.buckets (id, name, public) values ('portfolio', 'portfolio', true) on conflict (id) do nothing;
+drop policy if exists "admin upload portfolio" on storage.objects;
+create policy "admin upload portfolio" on storage.objects for insert with check (bucket_id = 'portfolio' and public.is_admin());
+drop policy if exists "admin change portfolio" on storage.objects;
+create policy "admin change portfolio" on storage.objects for update using (bucket_id = 'portfolio' and public.is_admin());
+drop policy if exists "admin delete portfolio" on storage.objects;
+create policy "admin delete portfolio" on storage.objects for delete using (bucket_id = 'portfolio' and public.is_admin());
+
+-- Starting content (only if the tables are empty).
+insert into public.works (title, category, alt, src800, src1600, wide, sort)
+select * from (values
+  ('Background Showcase 2: Night','Background','An abandoned bedroom at night, moonlight through the window, overgrown plants and a gaming chair','img/night-800.webp','img/night-1600.webp',true,1),
+  ('Stream Ending','Stream overlay','A streamer desk at night with a green-screen monitor for live content','img/stream-800.webp','img/stream-1600.webp',false,2),
+  ('Afternoon Study','Background','A sunlit study with bookshelves, a computer and a cat sleeping on the desk','img/study-800.webp','img/study-1600.webp',false,3),
+  ('TV Wall','Stream overlay','A wall of retro televisions with transparent screens for overlays','img/tv-800.webp','img/tv-1600.webp',true,4)
+) v where not exists (select 1 from public.works);
+
+insert into public.services (name, description, price, commission, sort)
+select * from (values
+  ('Background illustration','One full scene, 3840×2160, 7–10 days',60,true,1),
+  ('Background + character','Scene with one character, 10–14 days',90,true,2),
+  ('Location concept art','Three colour thumbnails, 3–5 days',30,true,3),
+  ('Stream background','Layered PSD for overlays or VTubers, 7–10 days',50,true,4),
+  ('Brush pack','30 brushes for Clip Studio & Procreate, instant download',5,false,5),
+  ('Wallpaper pack','10 wallpapers for desktop (4K) and phone, instant download',3,false,6)
+) v where not exists (select 1 from public.services);

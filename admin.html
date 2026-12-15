@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leo Studio admin</title>
+<meta name="claude:search" content="Studio admin for Leo Studio: manage client orders and their status, upload portfolio artworks with title and category, reorder or remove them, and create, edit, hide or delete services and prices. Minimal black and white dashboard with tabs.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23111214%27/%3E%3Cpath d=%27M10 8v16h12v-3h-9V8z%27 fill=%27%23fafaf8%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=7">
+</head>
+<body>
+<nav><div class="w">
+  <a class="logo" href="index.html">Leo Studio</a>
+  <span class="n">Studio admin</span>
+  <a href="index.html" style="font-size:15px">View site</a>
+</div></nav>
+
+<main class="w acc">
+  <section id="signin" hidden style="padding:0">
+    <h1>Studio admin</h1>
+    <p class="muted" style="margin:0;max-width:28em">Sign in with the studio email.</p>
+    <form class="auth" id="authForm" novalidate>
+      <label>Email<input id="aMail" type="email" autocomplete="email"></label>
+      <button class="btn" type="submit" id="aBtn">Continue</button>
+      <div class="err" id="aErr"></div>
+      <p class="note" id="demoNote" hidden style="margin:0">Demo mode: sign in with studio@leostudio.example. Changes are saved only in this browser.</p>
+    </form>
+  </section>
+
+  <section id="noaccess" hidden style="padding:0">
+    <h1>Studio only</h1>
+    <p class="muted">This page is for the studio. You are signed in as <span id="who2"></span>. <a href="account.html">Go to your orders</a></p>
+    <button class="link" id="out2">Sign out</button>
+  </section>
+
+  <section id="dash" hidden style="padding:0">
+    <h1>Studio admin</h1>
+    <div class="bar"><span id="who"></span><button id="out">Sign out</button></div>
+    <div class="tabs" id="tabs"><button data-t="orders" aria-pressed="true">Orders</button><button data-t="works" aria-pressed="false">Portfolio</button><button data-t="services" aria-pressed="false">Services</button></div>
+    <p class="note" id="demoNote2" hidden>Demo mode: changes are saved only in this browser, so visitors will not see them until Supabase is connected. <button class="link" id="resetDemo" style="font-size:13px">Reset demo content</button></p>
+
+    <div id="p-orders"><div id="orders"></div></div>
+
+    <div id="p-works" hidden>
+      <form class="ed" id="wForm" novalidate>
+        <h3 id="wHead">Add artwork</h3>
+        <div class="ed2">
+          <label class="drop" id="drop"><input id="wFile" type="file" accept="image/png,image/jpeg,image/webp"><span id="dropText">Choose or drop an image (PNG, JPG or WebP)</span><img id="wPrev" alt="" hidden></label>
+          <div class="edf">
+            <label>Title<input id="wTitle" maxlength="80"></label>
+            <label>Category<input id="wCat" list="cats" maxlength="40" value="Background"></label>
+            <datalist id="cats"><option>Background</option><option>Stream overlay</option><option>Concept art</option><option>Illustration</option></datalist>
+            <label>Description for screen readers<input id="wAlt" maxlength="200" placeholder="What is in the picture"></label>
+            <label class="chk"><input type="checkbox" id="wWide"> Show wide (full row)</label>
+            <div class="err" id="wErr"></div>
+            <div class="acts"><button class="btn" type="submit" id="wSave">Add to portfolio</button><button class="link" type="button" id="wCancel" hidden>Cancel</button></div>
+          </div>
+        </div>
+      </form>
+      <div id="works"></div>
+    </div>
+
+    <div id="p-services" hidden>
+      <form class="ed" id="sForm" novalidate>
+        <h3 id="sHead">Add service</h3>
+        <div class="edf">
+          <label>Name<input id="sName" maxlength="80"></label>
+          <label>Description<input id="sDesc" maxlength="200" placeholder="What is included, size, delivery time"></label>
+          <label>Price in USD<input id="sPrice" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label class="chk"><input type="checkbox" id="sComm" checked> Commission (allows 50% deposit)</label>
+          <label class="chk"><input type="checkbox" id="sActive" checked> Show on the website</label>
+          <div class="err" id="sErr"></div>
+          <div class="acts"><button class="btn" type="submit" id="sSave">Add service</button><button class="link" type="button" id="sCancel" hidden>Cancel</button></div>
+        </div>
+      </form>
+      <div id="services"></div>
+    </div>
+  </section>
+</main>
+
+<script src="js/config.js?v=7"></script>
+<script src="js/store.js?v=7"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const day=iso=>new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+let tab='orders',works=[],services=[],editW=null,editS=null,imgs=null;
+
+/* ---------- layout ---------- */
+async function draw(){
+  const u=Store.user(),a=Store.isAdmin();
+  $('#signin').hidden=!!u;$('#noaccess').hidden=!u||a;$('#dash').hidden=!u||!a;
+  if(!u)return;
+  $('#who').textContent='Signed in as '+u.email;$('#who2').textContent=u.email;
+  if(!a)return;
+  $('#demoNote2').hidden=Store.live;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
+  ['orders','works','services'].forEach(t=>$('#p-'+t).hidden=t!==tab);
+  if(tab==='orders')await drawOrders();
+  if(tab==='works')await drawWorks();
+  if(tab==='services')await drawServices();
+}
+const fail=(el,e)=>{el.innerHTML=`<p class="err">${esc(e.message||'Something went wrong.')}</p>`};
+
+/* ---------- orders ---------- */
+async function drawOrders(){
+  const el=$('#orders');el.innerHTML='<p class="muted">Loading…</p>';
+  try{
+    const list=await Store.allOrders();
+    el.innerHTML=list.length?list.map(o=>{const i=Store.STATUSES.indexOf(o.status);const items=(o.items||[]).map(x=>`${esc(x.name)}${x.qty>1?' ×'+esc(x.qty):''}`).join(', ');
+      return `<div class="ord"><div><h3>${items}</h3><p>${esc(o.id)} · ${day(o.created_at)} · ${usd(o.total)}${o.deposit?' (50% deposit)':''} · ${esc(o.name)} · ${esc(o.email)}</p></div>
+      <select data-k="${esc(o.key)}" aria-label="Status for ${esc(o.id)}">${Store.STATUSES.map(s=>`<option value="${s}"${s===o.status?' selected':''}>${Store.LABEL[s]}</option>`).join('')}</select>
+      <div class="track" aria-hidden="true">${Store.STATUSES.map((_,k)=>`<span class="${k<=i?'on':''}"></span>`).join('')}</div>${o.brief?`<p>Brief: ${esc(o.brief)}</p>`:''}</div>`}).join(''):'<p class="muted">No orders yet.</p>';
+  }catch(e){fail(el,e)}
+}
+$('#orders').addEventListener('change',async e=>{const s=e.target.closest('select[data-k]');if(!s)return;try{await Store.setStatus(s.dataset.k,s.value);drawOrders()}catch(err){fail($('#orders'),err)}});
+
+/* ---------- portfolio ---------- */
+async function drawWorks(){
+  const el=$('#works');el.innerHTML='<p class="muted">Loading…</p>';
+  try{
+    works=await Store.listWorks();
+    el.innerHTML=works.length?works.map((w,i)=>`<div class="arow"><img src="${esc(w.src800)}" alt="" loading="lazy"><div><h3>${esc(w.title)}</h3><p>${esc(w.category)}${w.wide?' · wide':''}</p></div>
+      <div class="acts2"><button data-mv="-1" data-id="${esc(w.id)}" aria-label="Move up"${i?'':' disabled'}>↑</button><button data-mv="1" data-id="${esc(w.id)}" aria-label="Move down"${i<works.length-1?'':' disabled'}>↓</button><button data-ed="${esc(w.id)}">Edit</button><button data-del="${esc(w.id)}">Delete</button></div></div>`).join(''):'<p class="muted">No artworks yet. Add the first one above.</p>';
+  }catch(e){fail(el,e)}
+}
+async function resize(file){
+  const bmp=await createImageBitmap(file);
+  const out=async w=>{const s=Math.min(1,w/bmp.width),c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Could not process the image.')),'image/webp',.82))};
+  return {blob800:await out(800),blob1600:await out(1600)};
+}
+async function pick(file){
+  $('#wErr').textContent='';
+  if(!file)return;
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)){$('#wErr').textContent='Please choose a PNG, JPG or WebP image.';return}
+  if(file.size>30*1024*1024){$('#wErr').textContent='That file is over 30 MB.';return}
+  $('#dropText').textContent='Preparing image…';
+  try{imgs=await resize(file);$('#wPrev').src=URL.createObjectURL(imgs.blob800);$('#wPrev').hidden=false;$('#dropText').textContent=file.name;
+    if(!$('#wTitle').value)$('#wTitle').value=file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ')}
+  catch(e){$('#wErr').textContent=e.message;$('#dropText').textContent='Choose or drop an image (PNG, JPG or WebP)'}
+}
+$('#wFile').addEventListener('change',e=>pick(e.target.files[0]));
+['dragover','dragenter'].forEach(t=>$('#drop').addEventListener(t,e=>{e.preventDefault();$('#drop').classList.add('over')}));
+['dragleave','drop'].forEach(t=>$('#drop').addEventListener(t,()=>$('#drop').classList.remove('over')));
+$('#drop').addEventListener('drop',e=>{e.preventDefault();pick(e.dataTransfer.files[0])});
+function resetW(){editW=null;imgs=null;$('#wForm').reset();$('#wCat').value='Background';$('#wPrev').hidden=true;$('#dropText').textContent='Choose or drop an image (PNG, JPG or WebP)';$('#wHead').textContent='Add artwork';$('#wSave').textContent='Add to portfolio';$('#wCancel').hidden=true;$('#wErr').textContent=''}
+$('#wCancel').addEventListener('click',resetW);
+$('#wForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const title=$('#wTitle').value.trim();
+  if(!title){$('#wErr').textContent='Please add a title.';return}
+  if(!editW&&!imgs){$('#wErr').textContent='Please choose an image.';return}
+  $('#wSave').disabled=true;$('#wErr').textContent='Saving…';
+  try{await Store.saveWork({id:editW,title,category:$('#wCat').value.trim()||'Background',alt:$('#wAlt').value.trim(),wide:$('#wWide').checked,...(imgs||{})});resetW();await drawWorks()}
+  catch(err){$('#wErr').textContent=err.message||'Could not save.'}
+  $('#wSave').disabled=false;
+});
+$('#works').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  try{
+    if(b.dataset.mv){await Store.moveItem('works',b.dataset.id,+b.dataset.mv);return drawWorks()}
+    if(b.dataset.ed){const w=works.find(x=>String(x.id)===b.dataset.ed);editW=w.id;imgs=null;$('#wTitle').value=w.title;$('#wCat').value=w.category;$('#wAlt').value=w.alt||'';$('#wWide').checked=!!w.wide;$('#wPrev').src=w.src800;$('#wPrev').hidden=false;$('#dropText').textContent='Choose a new image to replace it (optional)';$('#wHead').textContent='Edit artwork';$('#wSave').textContent='Save changes';$('#wCancel').hidden=false;$('#wForm').scrollIntoView({behavior:'smooth'});return}
+    if(b.dataset.del){if(b.dataset.sure){await Store.deleteWork(b.dataset.del);return drawWorks()}b.dataset.sure=1;b.textContent='Confirm delete';b.classList.add('danger');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete';b.classList.remove('danger')}},4000)}
+  }catch(err){fail($('#works'),err)}
+});
+
+/* ---------- services ---------- */
+async function drawServices(){
+  const el=$('#services');el.innerHTML='<p class="muted">Loading…</p>';
+  try{
+    services=await Store.listServices(true);
+    el.innerHTML=services.length?services.map((s,i)=>`<div class="arow s${s.active?'':' off'}"><div><h3>${esc(s.name)}</h3><p>${esc(s.description)}</p><p>${usd(s.price)} · ${s.commission?'Commission':'Product'}${s.active?'':' · hidden'}</p></div>
+      <div class="acts2"><button data-mv="-1" data-id="${esc(s.id)}" aria-label="Move up"${i?'':' disabled'}>↑</button><button data-mv="1" data-id="${esc(s.id)}" aria-label="Move down"${i<services.length-1?'':' disabled'}>↓</button><button data-ed="${esc(s.id)}">Edit</button><button data-del="${esc(s.id)}">Delete</button></div></div>`).join(''):'<p class="muted">No services yet. Add the first one above.</p>';
+  }catch(e){fail(el,e)}
+}
+function resetS(){editS=null;$('#sForm').reset();$('#sComm').checked=true;$('#sActive').checked=true;$('#sHead').textContent='Add service';$('#sSave').textContent='Add service';$('#sCancel').hidden=true;$('#sErr').textContent=''}
+$('#sCancel').addEventListener('click',resetS);
+$('#sForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('#sName').value.trim(),price=$('#sPrice').value;
+  if(!name||price===''||!(+price>=0)){$('#sErr').textContent='Please enter a name and a price.';return}
+  $('#sSave').disabled=true;$('#sErr').textContent='Saving…';
+  try{await Store.saveService({id:editS,name,description:$('#sDesc').value.trim(),price:+price,commission:$('#sComm').checked,active:$('#sActive').checked});resetS();await drawServices()}
+  catch(err){$('#sErr').textContent=err.message||'Could not save.'}
+  $('#sSave').disabled=false;
+});
+$('#services').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  try{
+    if(b.dataset.mv){await Store.moveItem('services',b.dataset.id,+b.dataset.mv);return drawServices()}
+    if(b.dataset.ed){const s=services.find(x=>String(x.id)===b.dataset.ed);editS=s.id;$('#sName').value=s.name;$('#sDesc').value=s.description||'';$('#sPrice').value=s.price;$('#sComm').checked=!!s.commission;$('#sActive').checked=!!s.active;$('#sHead').textContent='Edit service';$('#sSave').textContent='Save changes';$('#sCancel').hidden=false;$('#sForm').scrollIntoView({behavior:'smooth'});return}
+    if(b.dataset.del){if(b.dataset.sure){await Store.deleteService(b.dataset.del);return drawServices()}b.dataset.sure=1;b.textContent='Confirm delete';b.classList.add('danger');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete';b.classList.remove('danger')}},4000)}
+  }catch(err){fail($('#services'),err)}
+});
+
+/* ---------- auth ---------- */
+$('#authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const m=$('#aMail').value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(m)){$('#aErr').textContent='Please enter a valid email.';return}
+  $('#aBtn').disabled=true;$('#aErr').textContent='';
+  try{const r=await Store.signIn(m,'admin.html');if(r.sent)$('#aErr').textContent='Check your inbox for the sign-in link.'}
+  catch(err){$('#aErr').textContent=err.message||'Sign-in failed.'}
+  $('#aBtn').disabled=false;
+});
+$('#out').addEventListener('click',()=>Store.signOut());$('#out2').addEventListener('click',()=>Store.signOut());
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}});
+$('#resetDemo').addEventListener('click',()=>{Store.resetDemo();draw()});
+$('#demoNote').hidden=Store.live;
+Store.onAuth(draw);
+Store.ready().catch(()=>{$('#signin').hidden=false;$('#aErr').textContent='Sign-in is unavailable right now.'});
+}
+</script>
+</body>
+</html>
