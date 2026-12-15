@@ -135,3 +135,23 @@ update public.services set image = 'img/night-800.webp' where name in ('Backgrou
 update public.services set image = 'img/study-800.webp' where name = 'Location concept art' and image = '';
 update public.services set image = 'img/stream-800.webp' where name = 'Stream background' and image = '';
 update public.services set image = 'img/tv-800.webp' where name = 'Brush pack' and image = '';
+
+-- ---------- v3: dashboards ----------
+alter table public.orders add column if not exists paid_amount numeric(10,2) not null default 0 check (paid_amount >= 0);
+alter table public.orders add column if not exists delivery_url text not null default '';
+alter table public.orders add column if not exists studio_note text not null default '';
+alter table public.profiles add column if not exists display_name text not null default '';
+
+-- Clients may edit their own display name, never their admin flag.
+drop policy if exists "update own profile" on public.profiles;
+create policy "update own profile" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
+create or replace function public.keep_admin_flag() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.is_admin is distinct from old.is_admin and auth.uid() is not null and not public.is_admin() then
+    new.is_admin := old.is_admin;
+  end if;
+  return new;
+end $$;
+drop trigger if exists keep_admin_flag on public.profiles;
+create trigger keep_admin_flag before update on public.profiles for each row execute function public.keep_admin_flag();

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <nav><div class="w">
@@ -19,7 +19,7 @@
   <a href="index.html" style="font-size:15px">View site</a>
 </div></nav>
 
-<main class="w acc">
+<main class="w acc wide">
   <section id="signin" hidden style="padding:0">
     <h1>Studio admin</h1>
     <p class="muted" style="margin:0;max-width:28em">Sign in with the studio email.</p>
@@ -38,14 +38,32 @@
   </section>
 
   <section id="dash" hidden style="padding:0">
-    <h1>Studio admin</h1>
-    <div class="bar"><span id="who"></span><button id="out">Sign out</button></div>
-    <div class="tabs" id="tabs"><button data-t="orders" aria-pressed="true">Orders</button><button data-t="works" aria-pressed="false">Portfolio</button><button data-t="services" aria-pressed="false">Services</button></div>
-    <p class="note" id="demoNote2" hidden>Demo mode: changes are saved only in this browser, so visitors will not see them until Supabase is connected. <button class="link" id="resetDemo" style="font-size:13px">Reset demo content</button></p>
+   <div class="dash">
+    <aside class="side">
+      <div class="sideh"><b>Studio</b><span class="muted" id="who"></span></div>
+      <div class="sidenav" id="tabs"><button data-t="overview" aria-pressed="true">Overview</button><button data-t="orders" aria-pressed="false">Orders <span class="pill" id="activeCount"></span></button><button data-t="works" aria-pressed="false">Portfolio</button><button data-t="services" aria-pressed="false">Services</button></div>
+      <div class="sidef"><a href="index.html">View site</a><button id="out">Sign out</button></div>
+    </aside>
+    <div class="dmain">
+    <p class="note" id="demoNote2" hidden>Demo mode: changes are saved only in this browser, so visitors will not see them until Supabase is connected. <button class="link" id="seedDemo" style="font-size:13px">Add sample orders</button> · <button class="link" id="resetDemo" style="font-size:13px">Reset demo content</button></p>
 
-    <div id="p-orders"><div id="orders"></div></div>
+    <div id="p-overview">
+      <h1 class="dh">Overview</h1>
+      <div class="stats" id="stats"></div>
+      <div class="two">
+        <div><h2 class="h2s">Orders by stage</h2><div id="stages"></div></div>
+        <div><h2 class="h2s">Recent orders <button class="link sm" data-go="orders">See all</button></h2><div id="recent"></div></div>
+      </div>
+    </div>
+
+    <div id="p-orders" hidden>
+      <h1 class="dh">Orders</h1>
+      <div class="filters"><div class="chips" id="ofilter"></div><input id="oq" type="search" placeholder="Search client, email or order" aria-label="Search orders"></div>
+      <div id="orders"></div>
+    </div>
 
     <div id="p-works" hidden>
+      <h1 class="dh">Portfolio</h1>
       <form class="ed" id="wForm" novalidate>
         <h3 id="wHead">Add artwork</h3>
         <div class="ed2">
@@ -65,6 +83,7 @@
     </div>
 
     <div id="p-services" hidden>
+      <h1 class="dh">Services</h1>
       <form class="ed" id="sForm" novalidate>
         <h3 id="sHead">Add service</h3>
         <div class="ed2">
@@ -86,29 +105,37 @@
       </form>
       <div id="services"></div>
     </div>
+    </div>
+   </div>
   </section>
 </main>
 
-<script src="js/config.js?v=9"></script>
-<script src="js/store.js?v=9"></script>
+<dialog id="od" class="panel" aria-label="Order details">
+  <div class="top"><span id="odTitle">Order</span><button class="x" data-close aria-label="Close">×</button></div>
+  <div id="odBody"></div>
+</dialog>
+
+<script src="js/config.js?v=11"></script>
+<script src="js/store.js?v=11"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const usd=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const day=iso=>new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-let tab='orders',works=[],services=[],editW=null,editS=null,imgs=null;
+let tab='overview',works=[],services=[],editW=null,editS=null,imgs=null;
 
 /* ---------- layout ---------- */
 async function draw(){
   const u=Store.user(),a=Store.isAdmin();
   $('#signin').hidden=!!u;$('#noaccess').hidden=!u||a;$('#dash').hidden=!u||!a;
   if(!u)return;
-  $('#who').textContent='Signed in as '+u.email;$('#who2').textContent=u.email;
+  $('#who').textContent=u.email;$('#who2').textContent=u.email;
   if(!a)return;
   $('#demoNote2').hidden=Store.live;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
-  ['orders','works','services'].forEach(t=>$('#p-'+t).hidden=t!==tab);
+  ['overview','orders','works','services'].forEach(t=>$('#p-'+t).hidden=t!==tab);
+  if(tab==='overview')await drawOverview();
   if(tab==='orders')await drawOrders();
   if(tab==='works')await drawWorks();
   if(tab==='services')await drawServices();
@@ -116,17 +143,59 @@ async function draw(){
 const fail=(el,e)=>{el.innerHTML=`<p class="err">${esc(e.message||'Something went wrong.')}</p>`};
 
 /* ---------- orders ---------- */
-async function drawOrders(){
-  const el=$('#orders');el.innerHTML='<p class="muted">Loading…</p>';
+let orders=[],ofilter='active',oq='';
+const ACTIVE=['pending','paid','sketch','revision','final'];
+const paid=o=>Number(o.paid_amount||0),due=o=>Math.max(0,Number(o.total)-paid(o));
+const itemsTxt=o=>(o.items||[]).map(x=>`${esc(x.name)}${x.qty>1?' ×'+esc(x.qty):''}`).join(', ');
+const track=o=>{const i=Store.STATUSES.indexOf(o.status);return `<div class="track" aria-hidden="true">${Store.STATUSES.map((_,k)=>`<span class="${k<=i?'on':''}"></span>`).join('')}</div>`};
+const orow=o=>`<button class="orow" data-o="${esc(o.key)}"><span class="oc"><b>${esc(o.name)}</b><span class="muted">${itemsTxt(o)}</span></span><span class="muted oid">${esc(o.id)} · ${day(o.created_at)}</span><span class="st st-${esc(o.status)}">${esc(Store.LABEL[o.status]||o.status)}</span><span class="amt">${usd(o.total)}${due(o)>0?`<small class="muted">${usd(due(o))} due</small>`:'<small class="muted">Paid</small>'}</span></button>`;
+async function loadOrders(){orders=await Store.allOrders();$('#activeCount').textContent=orders.filter(o=>ACTIVE.includes(o.status)).length||''}
+async function drawOverview(){
   try{
-    const list=await Store.allOrders();
-    el.innerHTML=list.length?list.map(o=>{const i=Store.STATUSES.indexOf(o.status);const items=(o.items||[]).map(x=>`${esc(x.name)}${x.qty>1?' ×'+esc(x.qty):''}`).join(', ');
-      return `<div class="ord"><div><h3>${items}</h3><p>${esc(o.id)} · ${day(o.created_at)} · ${usd(o.total)}${o.deposit?' (50% deposit)':''} · ${esc(o.name)} · ${esc(o.email)}</p></div>
-      <select data-k="${esc(o.key)}" aria-label="Status for ${esc(o.id)}">${Store.STATUSES.map(s=>`<option value="${s}"${s===o.status?' selected':''}>${Store.LABEL[s]}</option>`).join('')}</select>
-      <div class="track" aria-hidden="true">${Store.STATUSES.map((_,k)=>`<span class="${k<=i?'on':''}"></span>`).join('')}</div>${o.brief?`<p>Brief: ${esc(o.brief)}</p>`:''}</div>`}).join(''):'<p class="muted">No orders yet.</p>';
+    await loadOrders();
+    const received=orders.reduce((t,o)=>t+paid(o),0),outstanding=orders.reduce((t,o)=>t+due(o),0),active=orders.filter(o=>ACTIVE.includes(o.status)).length,done=orders.filter(o=>o.status==='delivered').length;
+    const clients=new Set(orders.map(o=>o.email)).size;
+    $('#stats').innerHTML=[['Received',usd(received),'All payments recorded'],['Outstanding',usd(outstanding),'Still to be paid'],['Active orders',active,'Not delivered yet'],['Delivered',done,`${clients} client${clients===1?'':'s'} in total`]].map(([k,v,n])=>`<div class="stat"><span class="muted">${k}</span><b>${v}</b><small class="muted">${n}</small></div>`).join('');
+    const max=Math.max(1,...Store.STATUSES.map(s=>orders.filter(o=>o.status===s).length));
+    $('#stages').innerHTML=Store.STATUSES.map(s=>{const n=orders.filter(o=>o.status===s).length;return `<button class="sbar" data-st="${s}" title="${Store.LABEL[s]}: ${n} order${n===1?'':'s'}"><span class="sl">${Store.LABEL[s]}</span><span class="sv"><i style="width:${n/max*100}%"></i></span><span class="sn">${n}</span></button>`}).join('');
+    $('#recent').innerHTML=orders.slice(0,5).map(orow).join('')||'<p class="muted">No orders yet.</p>';
+  }catch(e){fail($('#stats'),e)}
+}
+async function drawOrders(){
+  const el=$('#orders');
+  try{
+    await loadOrders();
+    const F=[['active','Active'],['all','All'],...Store.STATUSES.map(s=>[s,Store.LABEL[s]])];
+    $('#ofilter').innerHTML=F.map(([k,l])=>{const n=k==='all'?orders.length:k==='active'?orders.filter(o=>ACTIVE.includes(o.status)).length:orders.filter(o=>o.status===k).length;return `<button class="chipb" data-f="${k}" aria-pressed="${k===ofilter}">${l} <span class="muted">${n}</span></button>`}).join('');
+    const q=oq.toLowerCase();
+    const list=orders.filter(o=>ofilter==='all'||(ofilter==='active'?ACTIVE.includes(o.status):o.status===ofilter)).filter(o=>!q||[o.name,o.email,o.id,itemsTxt(o)].join(' ').toLowerCase().includes(q));
+    el.innerHTML=list.map(orow).join('')||'<p class="muted">No orders here.</p>';
   }catch(e){fail(el,e)}
 }
-$('#orders').addEventListener('change',async e=>{const s=e.target.closest('select[data-k]');if(!s)return;try{await Store.setStatus(s.dataset.k,s.value);drawOrders()}catch(err){fail($('#orders'),err)}});
+function openOrder(key){
+  const o=orders.find(x=>String(x.key)===String(key));if(!o)return;
+  $('#odTitle').textContent=o.id;
+  $('#odBody').innerHTML=`<div class="odh"><b>${esc(o.name)}</b><a href="mailto:${esc(o.email)}">${esc(o.email)}</a><span class="muted">${day(o.created_at)} · ${esc(o.method)}</span></div>
+  ${track(o)}
+  <table class="mini"><tbody>${(o.items||[]).map(x=>`<tr><td>${esc(x.name)}${x.qty>1?' ×'+esc(x.qty):''}</td><td>${usd(x.price*x.qty)}</td></tr>`).join('')}<tr><td>Total</td><td>${usd(o.total)}</td></tr><tr><td>Received</td><td>${usd(paid(o))}</td></tr><tr><td><b>Still due</b></td><td><b>${usd(due(o))}</b></td></tr></tbody></table>
+  ${o.brief?`<div class="brief"><span class="muted">Brief</span><p>${esc(o.brief)}</p></div>`:''}
+  <form id="odForm" class="edf" novalidate>
+    <label>Stage<select id="odSt">${Store.STATUSES.map(s=>`<option value="${s}"${s===o.status?' selected':''}>${Store.LABEL[s]}</option>`).join('')}</select></label>
+    <label>Amount received (USD)<span class="inrow"><input id="odPaid" type="number" min="0" step="0.01" inputmode="decimal" value="${paid(o)}"><button type="button" class="link" id="odFull">Mark fully paid</button></span></label>
+    <label>Link to final files<input id="odUrl" type="url" placeholder="https://drive.google.com/…" value="${esc(o.delivery_url||'')}"></label>
+    <label>Note to the client<textarea id="odNote" rows="3" placeholder="Shown in the client's dashboard">${esc(o.studio_note||'')}</textarea></label>
+    <div class="err" id="odErr"></div>
+    <button class="btn" type="submit">Save</button>
+  </form>`;
+  $('#odFull').addEventListener('click',()=>{$('#odPaid').value=o.total});
+  $('#odForm').addEventListener('submit',async e=>{e.preventDefault();$('#odErr').textContent='Saving…';
+    try{await Store.updateOrder(o.key,{status:$('#odSt').value,paid_amount:$('#odPaid').value||0,delivery_url:$('#odUrl').value,studio_note:$('#odNote').value});$('#od').close();draw()}
+    catch(err){$('#odErr').textContent=err.message||'Could not save.'}});
+  $('#od').showModal();
+}
+document.addEventListener('click',e=>{const r=e.target.closest('[data-o]');if(r)openOrder(r.dataset.o);const g=e.target.closest('[data-go]');if(g){tab=g.dataset.go;draw()}const st=e.target.closest('[data-st]');if(st){tab='orders';ofilter=st.dataset.st;draw()}});
+$('#ofilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){ofilter=b.dataset.f;drawOrders()}});
+$('#oq').addEventListener('input',e=>{oq=e.target.value;drawOrders()});
 
 /* ---------- portfolio ---------- */
 async function drawWorks(){
@@ -239,6 +308,8 @@ $('#authForm').addEventListener('submit',async e=>{
 $('#out').addEventListener('click',()=>Store.signOut());$('#out2').addEventListener('click',()=>Store.signOut());
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}});
 $('#resetDemo').addEventListener('click',()=>{Store.resetDemo();draw()});
+$('#seedDemo').addEventListener('click',()=>{Store.seedDemoOrders();draw()});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 $('#demoNote').hidden=Store.live;
 Store.onAuth(draw);
 Store.ready().catch(()=>{$('#signin').hidden=false;$('#aErr').textContent='Sign-in is unavailable right now.'});

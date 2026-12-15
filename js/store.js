@@ -103,12 +103,13 @@
   async function createOrder(o) {
     if (!user) throw new Error('Please sign in first.');
     const row = { code: newCode(), user_id: user.id, email: user.email, name: o.name, brief: o.brief || '', items: o.items, total: o.total, due_now: o.due, deposit: !!o.deposit, method: o.method, status: 'pending' };
+    const extra = live ? {} : { paid_amount: 0, delivery_url: '', studio_note: '' };
     if (live) {
       const { data, error } = await sb.from('orders').insert(row).select().single();
       if (error) throw error;
       return normOrder(data);
     }
-    const full = { ...row, id: row.code, created_at: new Date().toISOString() };
+    const full = { ...row, ...extra, id: row.code, created_at: new Date().toISOString() };
     const all = ls.get('leoOrders', []); all.unshift(full); ls.set('leoOrders', all);
     return normOrder(full);
   }
@@ -131,6 +132,61 @@
       return data.map(normOrder);
     }
     return ls.get('leoOrders', []).map(normOrder);
+  }
+
+  // Studio-only changes to an order: status, amount received, delivery link, note to the client.
+  async function updateOrder(key, patch) {
+    need(admin);
+    const row = {};
+    if (patch.status !== undefined) { if (!STATUSES.includes(patch.status)) throw new Error('Unknown status.'); row.status = patch.status }
+    if (patch.paid_amount !== undefined) { const n = Math.round(Number(patch.paid_amount) * 100) / 100; if (!(n >= 0)) throw new Error('Amount received must be 0 or more.'); row.paid_amount = n }
+    if (patch.delivery_url !== undefined) {
+      const u = String(patch.delivery_url).trim();
+      if (u && !/^https:\/\//i.test(u)) throw new Error('The delivery link must start with https://');
+      row.delivery_url = u;
+    }
+    if (patch.studio_note !== undefined) row.studio_note = String(patch.studio_note).slice(0, 2000);
+    if (live) { const { error } = await sb.from('orders').update(row).eq('id', key); if (error) throw error; return }
+    const all = ls.get('leoOrders', []);
+    const o = all.find(x => x.id === key); if (o) Object.assign(o, row);
+    ls.set('leoOrders', all);
+  }
+
+  /* ---------- profile ---------- */
+  async function getProfile() {
+    if (!user) return null;
+    if (live) {
+      const { data } = await sb.from('profiles').select('display_name').eq('id', user.id).maybeSingle();
+      return { email: user.email, name: (data && data.display_name) || '' };
+    }
+    return { email: user.email, name: ls.get('leoProfile:' + user.id, {}).name || '' };
+  }
+  async function saveProfile(p) {
+    if (!user) throw new Error('Please sign in first.');
+    const name = String(p.name || '').trim().slice(0, 80);
+    if (live) { const { error } = await sb.from('profiles').update({ display_name: name }).eq('id', user.id); if (error) throw error; return }
+    ls.set('leoProfile:' + user.id, { name });
+  }
+
+  // Demo only: a few made-up orders so the dashboards can be tried out.
+  function seedDemoOrders() {
+    if (live) return;
+    const mk = (days, email, name, items, status, paidShare, extra = {}) => {
+      const total = items.reduce((t, x) => t + x.price * x.qty, 0);
+      const d = new Date(Date.now() - days * 864e5);
+      return { id: 'DEMO-' + Math.floor(1000 + Math.random() * 9000), code: '', user_id: 'demo-' + email, email, name, brief: 'Sample order for the demo.', items, total, due_now: total / 2, deposit: true, method: 'Card', status, paid_amount: total * paidShare, delivery_url: '', studio_note: '', created_at: d.toISOString(), ...extra };
+    };
+    const S = DEFAULT_SERVICES, it = (i, q = 1) => ({ id: S[i].id, name: S[i].name, qty: q, price: S[i].price });
+    const me = user && !admin ? user.email : 'client@example.com';
+    const rows = [
+      mk(2, me, 'Sample client', [it(0)], 'sketch', .5, { studio_note: 'Sketch is ready, have a look and reply with changes.' }),
+      mk(9, me, 'Sample client', [it(3)], 'delivered', 1, { delivery_url: 'https://example.com/your-files', studio_note: 'Thank you! Final files are in the link.' }),
+      mk(1, 'mika@example.com', 'Mika', [it(1)], 'pending', 0),
+      mk(5, 'ren@example.com', 'Ren', [it(2), it(4)], 'revision', .5),
+      mk(14, 'sora@example.com', 'Sora', [it(0)], 'final', .5),
+      mk(20, 'ari@example.com', 'Ari', [it(5, 2)], 'delivered', 1)
+    ];
+    ls.set('leoOrders', [...rows, ...ls.get('leoOrders', [])].sort((a, b) => b.created_at.localeCompare(a.created_at)));
   }
 
   async function setStatus(key, status) {
@@ -283,7 +339,7 @@
 
   window.Store = {
     live, STATUSES, LABEL, ready, signIn, signInGoogle, signOut,
-    createOrder, myOrders, allOrders, setStatus,
+    createOrder, myOrders, allOrders, setStatus, updateOrder, getProfile, saveProfile, seedDemoOrders,
     listWorks, saveWork, deleteWork, categories, moveCategory, renameCategory, listServices, saveService, deleteService, moveItem, resetDemo,
     user: () => user, isAdmin: () => admin, onAuth: f => listeners.push(f)
   };
