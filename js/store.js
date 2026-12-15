@@ -23,7 +23,7 @@
   ];
 
   const listeners = [];
-  let user = null, admin = false, sb = null;
+  let user = null, admin = false, sb = null, recovery = false;
 
   const emit = () => listeners.forEach(f => f(user));
   const ls = {
@@ -61,7 +61,8 @@
         const { data } = await sb.auth.getSession();
         user = data.session ? { id: data.session.user.id, email: data.session.user.email } : null;
         await loadAdmin();
-        sb.auth.onAuthStateChange(async (_e, session) => {
+        sb.auth.onAuthStateChange(async (ev, session) => {
+          if (ev === 'PASSWORD_RECOVERY') recovery = true;
           user = session ? { id: session.user.id, email: session.user.email } : null;
           await loadAdmin(); emit();
         });
@@ -75,15 +76,69 @@
 
   const redirect = page => location.origin + location.pathname.replace(/[^/]*$/, '') + page;
 
-  async function signIn(email, page = 'account.html') {
+  const cleanEmail = e => String(e || '').trim().toLowerCase();
+  const checkPw = pw => { if (String(pw || '').length < 8) throw new Error('Password must be at least 8 characters.') };
+  // Demo only: accounts live in this browser. The hash keeps passwords out of plain sight,
+  // but it is NOT real security. Real protection comes from Supabase Auth.
+  const hash = async (email, pw) => {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('leo-demo|' + email + '|' + pw));
+    return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
+  };
+  const demoAccounts = async () => {
+    const acc = ls.get('leoAccounts', {});
+    const se = cleanEmail(C.DEMO_STUDIO_EMAIL);
+    if (se && !acc[se]) { acc[se] = { name: 'Leo Studio', hash: await hash(se, C.DEMO_STUDIO_PASSWORD || 'leostudio-demo') }; ls.set('leoAccounts', acc) }
+    return acc;
+  };
+  const demoLogin = async (email, name) => {
+    user = { id: 'demo-' + email, email };
+    ls.set('leoUser', user);
+    if (name) ls.set('leoProfile:' + user.id, { name });
+    await loadAdmin(); emit();
+  };
+
+  // Create a client account. Returns { confirm: true } when Supabase wants the email confirmed first.
+  async function signUp(email, password, name, page = 'account.html') {
+    email = cleanEmail(email); checkPw(password); name = String(name || '').trim().slice(0, 80);
     if (live) {
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect(page) } });
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: redirect(page) } });
       if (error) throw error;
-      return { sent: true };
+      if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('An account with this email already exists. Sign in instead.');
+      return { confirm: !data.session };
     }
-    user = { id: 'demo-' + email.toLowerCase(), email };
-    ls.set('leoUser', user); await loadAdmin(); emit();
-    return { sent: false };
+    const acc = await demoAccounts();
+    if (acc[email]) throw new Error('An account with this email already exists. Sign in instead.');
+    acc[email] = { name, hash: await hash(email, password) }; ls.set('leoAccounts', acc);
+    await demoLogin(email, name);
+    return { confirm: false };
+  }
+
+  async function signInPassword(email, password) {
+    email = cleanEmail(email);
+    if (!password) throw new Error('Please enter your password.');
+    if (live) {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw new Error(/confirm/i.test(error.message) ? 'Please confirm your email first. Check your inbox.' : 'Wrong email or password.');
+      return;
+    }
+    const acc = await demoAccounts();
+    if (!acc[email] || acc[email].hash !== await hash(email, password)) throw new Error('Wrong email or password.');
+    await demoLogin(email);
+  }
+
+  async function resetPassword(email, page = 'account.html') {
+    email = cleanEmail(email);
+    if (!live) throw new Error('Password reset by email works once Supabase is connected.');
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect(page) });
+    if (error) throw error;
+  }
+
+  async function updatePassword(password) {
+    checkPw(password);
+    if (!user) throw new Error('Please sign in first.');
+    if (live) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; recovery = false; emit(); return }
+    const acc = await demoAccounts(); const e = cleanEmail(user.email);
+    acc[e] = { ...(acc[e] || {}), hash: await hash(e, password) }; ls.set('leoAccounts', acc);
   }
 
   async function signInGoogle(page = 'account.html') {
@@ -338,9 +393,9 @@
   function resetDemo() { if (!live) { ls.set('leoWorks', null); ls.set('leoServices', null) } }
 
   window.Store = {
-    live, STATUSES, LABEL, ready, signIn, signInGoogle, signOut,
+    live, STATUSES, LABEL, ready, signUp, signInPassword, resetPassword, updatePassword, signInGoogle, signOut,
     createOrder, myOrders, allOrders, setStatus, updateOrder, getProfile, saveProfile, seedDemoOrders,
     listWorks, saveWork, deleteWork, categories, moveCategory, renameCategory, listServices, saveService, deleteService, moveItem, resetDemo,
-    user: () => user, isAdmin: () => admin, onAuth: f => listeners.push(f)
+    user: () => user, isAdmin: () => admin, inRecovery: () => recovery, onAuth: f => listeners.push(f)
   };
 })();

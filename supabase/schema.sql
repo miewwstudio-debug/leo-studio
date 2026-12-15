@@ -28,7 +28,9 @@ create table if not exists public.orders (
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, email) values (new.id, new.email) on conflict do nothing;
+  insert into public.profiles (id, email, display_name)
+  values (new.id, new.email, nullif(left(coalesce(new.raw_user_meta_data->>'name', ''), 80), ''))
+  on conflict do nothing;
   return new;
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
 <nav><div class="w">
@@ -23,12 +23,7 @@
   <section id="signin" hidden style="padding:0">
     <h1>Studio admin</h1>
     <p class="muted" style="margin:0;max-width:28em">Sign in with the studio email.</p>
-    <form class="auth" id="authForm" novalidate>
-      <label>Email<input id="aMail" type="email" autocomplete="email"></label>
-      <button class="btn" type="submit" id="aBtn">Continue</button>
-      <div class="err" id="aErr"></div>
-      <p class="note" id="demoNote" hidden style="margin:0">Demo mode: sign in with studio@leostudio.example. Changes are saved only in this browser.</p>
-    </form>
+    <div id="authBox"></div>
   </section>
 
   <section id="noaccess" hidden style="padding:0">
@@ -115,8 +110,9 @@
   <div id="odBody"></div>
 </dialog>
 
-<script src="js/config.js?v=11"></script>
-<script src="js/store.js?v=11"></script>
+<script src="js/config.js?v=13"></script>
+<script src="js/store.js?v=13"></script>
+<script src="js/auth.js?v=13"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -296,23 +292,14 @@ $('#services').addEventListener('click',async e=>{
 });
 
 /* ---------- auth ---------- */
-$('#authForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const m=$('#aMail').value.trim();
-  if(!/^\S+@\S+\.\S+$/.test(m)){$('#aErr').textContent='Please enter a valid email.';return}
-  $('#aBtn').disabled=true;$('#aErr').textContent='';
-  try{const r=await Store.signIn(m,'admin.html');if(r.sent)$('#aErr').textContent='Check your inbox for the sign-in link.'}
-  catch(err){$('#aErr').textContent=err.message||'Sign-in failed.'}
-  $('#aBtn').disabled=false;
-});
+LeoAuth.mount($('#authBox'),{page:'admin.html',signup:false,heading:false,studioHint:true});
 $('#out').addEventListener('click',()=>Store.signOut());$('#out2').addEventListener('click',()=>Store.signOut());
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}});
 $('#resetDemo').addEventListener('click',()=>{Store.resetDemo();draw()});
 $('#seedDemo').addEventListener('click',()=>{Store.seedDemoOrders();draw()});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-$('#demoNote').hidden=Store.live;
 Store.onAuth(draw);
-Store.ready().catch(()=>{$('#signin').hidden=false;$('#aErr').textContent='Sign-in is unavailable right now.'});
+Store.ready().then(draw).catch(()=>{$('#signin').hidden=false;$('#authBox').insertAdjacentHTML('beforeend','<p class="err">Sign-in is unavailable right now.</p>')});
 }
 </script>
 </body>

@@ -134,12 +134,7 @@
 </aside>
 <dialog id="checkout">
   <div class="top"><span>Checkout</span><button class="x" data-close aria-label="Close">×</button></div>
-  <form id="gate" novalidate>
-    <p class="muted" style="margin:0">Sign in with your email to place the order and track it later. Your cart stays here.</p>
-    <label>Email<input id="gMail" type="email" autocomplete="email"></label>
-    <div class="err" id="gErr"></div>
-    <button class="btn" type="submit" id="gBtn">Continue</button>
-  </form>
+  <div id="gate"></div>
   <form id="form" novalidate hidden>
     <p class="note" style="margin:0">Signed in as <span id="who"></span></p>
     <label>Name<input id="fName" autocomplete="name"></label>
@@ -169,18 +164,10 @@
     $('#toCheckout').addEventListener('click', () => { closeCart(); $('#fDp').disabled = !hasK(); if (!hasK()) $('#fDp').checked = false; $('#err').textContent = ''; upd(); $('#checkout').showModal() });
     $('#fDp').addEventListener('change', upd);
 
-    const showForms = () => { const u = Store.user(); $('#gate').hidden = !!u; $('#form').hidden = !u; if (u) $('#who').textContent = u.email };
+    const showForms = async () => { const u = Store.user(); $('#gate').hidden = !!u; $('#form').hidden = !u; if (!u) return; $('#who').textContent = u.email; if (!$('#fName').value) { try { const pr = await Store.getProfile(); if (pr && pr.name) $('#fName').value = pr.name } catch (e) {} } };
     Store.onAuth(showForms);
     $('#modeNote').textContent = Store.live ? 'You will get a payment link after placing the order.' : 'Demo mode. Orders are saved only in this browser and no payment is taken.';
-    $('#gate').addEventListener('submit', async e => {
-      e.preventDefault();
-      const m = $('#gMail').value.trim();
-      if (!/^\S+@\S+\.\S+$/.test(m)) { $('#gErr').textContent = 'Please enter a valid email.'; return }
-      $('#gBtn').disabled = true; $('#gErr').textContent = '';
-      try { const r = await Store.signIn(m, location.pathname.split('/').pop() || 'index.html'); if (r.sent) $('#gErr').textContent = 'Check your inbox for a sign-in link, then come back to finish.' }
-      catch (err) { $('#gErr').textContent = err.message || 'Sign-in failed.' }
-      $('#gBtn').disabled = false;
-    });
+    LeoAuth.mount($('#gate'), { start: 'up', page: location.pathname.split('/').pop() || 'index.html', intro: 'Create a free account or sign in to place your order and follow its progress. Your cart stays here.' });
     $('#form').addEventListener('submit', async e => {
       e.preventDefault();
       const n = $('#fName').value.trim();
@@ -211,7 +198,7 @@
   /* ---------- boot ---------- */
   if (window.Store) {
     Store.onAuth(setAcct);
-    Store.ready().then(setAcct).catch(() => { const g = $('#gErr'); if (g) g.textContent = 'Sign-in is unavailable right now.' });
+    Store.ready().then(setAcct).catch(() => { const g = $('#gate'); if (g) g.insertAdjacentHTML('beforeend', '<p class="err">Sign-in is unavailable right now.</p>') });
   }
   const worksEl = $('[data-works]'), itemsEl = $('[data-services]');
   const jobs = [];

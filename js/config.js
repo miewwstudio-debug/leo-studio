@@ -8,6 +8,8 @@ window.LEO_CONFIG = {
   SUPABASE_ANON_KEY: '',
   // Demo mode only: signing in with this email shows the studio's order view.
   DEMO_STUDIO_EMAIL: 'studio@leostudio.example',
+  // Demo mode only (before Supabase is connected). Not a real secret: anyone can read this file.
+  DEMO_STUDIO_PASSWORD: 'leostudio-demo',
   // Commission status shown next to Services. SLOTS_LEFT: a number, or null to hide.
   COMMISSIONS_OPEN: true,
   SLOTS_LEFT: null,

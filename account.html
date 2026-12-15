@@ -10,22 +10,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body data-page="account">
 
 
 <main class="w acc wide">
   <section id="signin" hidden style="padding:0">
-    <h1>Sign in</h1>
-    <p class="muted" style="margin:0;max-width:28em">Use the email you ordered with. We send a one-time link, no password needed.</p>
-    <form class="auth" id="authForm" novalidate>
-      <label>Email<input id="aMail" type="email" autocomplete="email"></label>
-      <button class="btn" type="submit" id="aBtn">Continue</button>
-      <button class="btn ghost" type="button" id="gBtn" hidden>Continue with Google</button>
-      <div class="err" id="aErr"></div>
-      <p class="note" id="demoNote" hidden style="margin:0">Demo mode: any email signs in instantly. Use studio@leostudio.example for the studio admin.</p>
-    </form>
+    <h1>Your account</h1>
+    <p class="muted" style="margin:0;max-width:30em">Sign in to follow your orders, pay what is due and download your files. New here? Create an account in a minute.</p>
+    <div id="authBox"></div>
   </section>
 
   <div id="dash" class="dash" hidden>
@@ -68,6 +62,13 @@
           <button class="btn" type="submit">Save</button>
           <div class="err" id="pErr" role="status"></div>
         </form>
+        <h2 class="h2s" style="margin-top:48px">Change password</h2>
+        <form class="auth" id="pwForm" novalidate style="max-width:420px;margin-top:0">
+          <label>New password<input id="pw1" type="password" autocomplete="new-password" minlength="8"></label>
+          <small class="muted" style="margin-top:-8px">At least 8 characters.</small>
+          <button class="btn ghost" type="submit">Update password</button>
+          <div class="err" id="pwErr" role="status"></div>
+        </form>
       </section>
     </div>
   </div>
@@ -78,9 +79,10 @@
   <div id="cdBody"></div>
 </dialog>
 
-<script src="js/config.js?v=11"></script>
-<script src="js/store.js?v=11"></script>
-<script src="js/site.js?v=11"></script>
+<script src="js/config.js?v=13"></script>
+<script src="js/store.js?v=13"></script>
+<script src="js/auth.js?v=13"></script>
+<script src="js/site.js?v=13"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -158,6 +160,8 @@ async function loadProfile(){
 
 async function draw(){
   const u=Store.user();
+  if(u&&Store.inRecovery()){$('#signin').hidden=false;$('#dash').hidden=true;
+    LeoAuth.mount($('#authBox'),{start:'newpw',onPassword:()=>{location.replace('account.html')}});return}
   $('#signin').hidden=!!u;$('#dash').hidden=!u;
   if(!u)return;
   $('#who').textContent=u.email;
@@ -171,25 +175,19 @@ async function draw(){
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){e.preventDefault();openOrder(b.dataset.o)}});
 $('#cd [data-close]').addEventListener('click',()=>$('#cd').close());
-$('#authForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const m=$('#aMail').value.trim();
-  if(!/^\S+@\S+\.\S+$/.test(m)){$('#aErr').textContent='Please enter a valid email.';return}
-  $('#aBtn').disabled=true;$('#aErr').textContent='';
-  try{const r=await Store.signIn(m,'account.html');if(r&&r.sent)$('#aErr').textContent='Check your inbox for the sign-in link.'}
-  catch(err){$('#aErr').textContent=err.message||'Sign-in failed.'}
-  $('#aBtn').disabled=false;
-});
-$('#gBtn').addEventListener('click',()=>Store.signInGoogle('account.html').catch(err=>{$('#aErr').textContent=err.message}));
 $('#out').addEventListener('click',()=>Store.signOut());
 $('#pForm').addEventListener('submit',async e=>{e.preventDefault();$('#pErr').textContent='Saving…';
   try{await Store.saveProfile({name:$('#pName').value});$('#pErr').textContent='Saved.';draw()}
   catch(err){$('#pErr').textContent=err.message||'Could not save.'}});
 $('#seedDemo').addEventListener('click',()=>{Store.seedDemoOrders();draw()});
 
-$('#gBtn').hidden=!Store.live;$('#demoNote').hidden=Store.live;$('#demoNote2').hidden=Store.live;
+$('#demoNote2').hidden=Store.live;
+const auth=LeoAuth.mount($('#authBox'),{page:'account.html'});
+$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();$('#pwErr').textContent='Saving…';
+  try{await Store.updatePassword($('#pw1').value);$('#pw1').value='';$('#pwErr').textContent='Password updated.'}
+  catch(err){$('#pwErr').textContent=err.message||'Could not update.'}});
 Store.onAuth(draw);
-Store.ready().then(draw).catch(()=>{$('#signin').hidden=false;$('#aErr').textContent='Sign-in is unavailable right now.'});
+Store.ready().then(draw).catch(()=>{$('#signin').hidden=false;$('#authBox').insertAdjacentHTML('beforeend','<p class="err">Sign-in is unavailable right now.</p>')});
 }
 </script>
 </body>
