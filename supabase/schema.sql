@@ -157,3 +157,73 @@ begin
 end $$;
 drop trigger if exists keep_admin_flag on public.profiles;
 create trigger keep_admin_flag before update on public.profiles for each row execute function public.keep_admin_flag();
+
+-- ---------- v4: notifications ----------
+-- One row per alert. user_id = the client it is for; for_admin = an alert for the studio.
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  for_admin boolean not null default false,
+  order_id uuid references public.orders(id) on delete cascade,
+  title text not null,
+  body text not null default '',
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
+alter table public.notifications enable row level security;
+
+drop policy if exists "read own notifications" on public.notifications;
+create policy "read own notifications" on public.notifications for select
+  using (user_id = auth.uid() or (for_admin and public.is_admin()));
+drop policy if exists "mark own notifications read" on public.notifications;
+create policy "mark own notifications read" on public.notifications for update
+  using (user_id = auth.uid() or (for_admin and public.is_admin()))
+  with check (user_id = auth.uid() or (for_admin and public.is_admin()));
+-- No insert policy: only the triggers below (security definer) create notifications.
+
+create or replace function public.notify_new_order() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.notifications (for_admin, order_id, title, body)
+  values (true, new.id, 'New order ' || new.code,
+          coalesce(nullif(new.name, ''), new.email) || ' ordered '
+          || coalesce((select string_agg(x->>'name', ', ') from jsonb_array_elements(new.items) x), 'items')
+          || ' ($' || new.total || ').');
+  return new;
+end $$;
+drop trigger if exists on_order_created on public.orders;
+create trigger on_order_created after insert on public.orders
+  for each row execute function public.notify_new_order();
+
+create or replace function public.notify_order_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare lbl text;
+begin
+  if new.user_id is null then return new; end if;
+  if new.status is distinct from old.status then
+    lbl := case new.status when 'pending' then 'Awaiting payment' when 'paid' then 'Paid' when 'sketch' then 'Sketch'
+             when 'revision' then 'Revision' when 'final' then 'Final' when 'delivered' then 'Delivered' else new.status end;
+    insert into public.notifications (user_id, order_id, title, body) values (new.user_id, new.id,
+      'Order ' || new.code || ': ' || lbl,
+      case new.status when 'delivered' then 'Your final files are ready to download.'
+                      when 'paid' then 'Payment confirmed. We are starting soon.'
+                      else 'Your order moved to ' || lbl || '.' end);
+  elsif coalesce(new.delivery_url, '') <> '' and new.delivery_url is distinct from old.delivery_url then
+    insert into public.notifications (user_id, order_id, title, body)
+    values (new.user_id, new.id, 'Files ready for ' || new.code, 'Download them from your dashboard.');
+  end if;
+  if coalesce(new.studio_note, '') <> '' and new.studio_note is distinct from old.studio_note then
+    insert into public.notifications (user_id, order_id, title, body)
+    values (new.user_id, new.id, 'New note on ' || new.code, left(new.studio_note, 140));
+  end if;
+  return new;
+end $$;
+drop trigger if exists on_order_updated on public.orders;
+create trigger on_order_updated after update on public.orders
+  for each row execute function public.notify_order_update();
+
+-- Live updates in the dashboards (Realtime respects the policies above).
+do $$ begin
+  alter publication supabase_realtime add table public.notifications;
+exception when duplicate_object then null; when undefined_object then null; end $$;

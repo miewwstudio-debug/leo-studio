@@ -166,6 +166,7 @@
     }
     const full = { ...row, ...extra, id: row.code, created_at: new Date().toISOString() };
     const all = ls.get('leoOrders', []); all.unshift(full); ls.set('leoOrders', all);
+    demoNotify('admin', full, 'New order ' + full.id, (o.name || user.email) + ' ordered ' + (o.items || []).map(x => x.name).join(', ') + ' ($' + o.total + ').');
     return normOrder(full);
   }
 
@@ -203,8 +204,8 @@
     if (patch.studio_note !== undefined) row.studio_note = String(patch.studio_note).slice(0, 2000);
     if (live) { const { error } = await sb.from('orders').update(row).eq('id', key); if (error) throw error; return }
     const all = ls.get('leoOrders', []);
-    const o = all.find(x => x.id === key); if (o) Object.assign(o, row);
-    ls.set('leoOrders', all);
+    const o = all.find(x => x.id === key);
+    if (o) { const notes = changeNotes(o, row); Object.assign(o, row); ls.set('leoOrders', all); notes.forEach(([t, b]) => demoNotify(o.user_id, o, t, b)) }
   }
 
   /* ---------- profile ---------- */
@@ -253,9 +254,60 @@
       return;
     }
     const all = ls.get('leoOrders', []);
-    const o = all.find(x => x.id === key); if (o) o.status = status;
-    ls.set('leoOrders', all);
+    const o = all.find(x => x.id === key);
+    if (o) { const notes = changeNotes(o, { status }); o.status = status; ls.set('leoOrders', all); notes.forEach(([t, b]) => demoNotify(o.user_id, o, t, b)) }
   }
+
+  /* ---------- notifications ---------- */
+  // Live: rows are written by database triggers (see supabase/schema.sql) and pushed over Realtime.
+  // Demo: kept in this browser; other tabs hear about them through the storage event.
+  const noteListeners = [];
+  const fireNotes = n => noteListeners.forEach(f => { try { f(n) } catch (e) {} });
+  function demoNotify(to, order, title, body) {
+    const all = ls.get('leoNotes', []);
+    all.unshift({ id: uid(), to, order_id: order.id, title, body, created_at: new Date().toISOString(), read_at: null });
+    ls.set('leoNotes', all.slice(0, 200));
+    fireNotes(all[0]);
+  }
+  function changeNotes(before, row) {
+    const out = [];
+    if (row.status !== undefined && row.status !== before.status) out.push(['Order ' + before.id + ': ' + LABEL[row.status], row.status === 'delivered' ? 'Your final files are ready to download.' : row.status === 'paid' ? 'Payment confirmed. We are starting soon.' : 'Your order moved to ' + LABEL[row.status] + '.']);
+    if (row.delivery_url && row.delivery_url !== before.delivery_url && row.status === undefined) out.push(['Files ready for ' + before.id, 'Download them from your dashboard.']);
+    if (row.studio_note && row.studio_note !== before.studio_note) out.push(['New note on ' + before.id, row.studio_note.slice(0, 140)]);
+    if (row.paid_amount !== undefined && Number(row.paid_amount) > Number(before.paid_amount || 0) && !(row.status && row.status !== before.status)) out.push(['Payment received for ' + before.id, 'Thank you, we recorded $' + row.paid_amount + ' in total.']);
+    return out;
+  }
+  async function listNotifications() {
+    if (!user) return [];
+    if (live) {
+      const { data, error } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      return data;
+    }
+    return ls.get('leoNotes', []).filter(n => n.to === user.id || (admin && n.to === 'admin')).slice(0, 50);
+  }
+  async function markNotificationsRead() {
+    if (!user) return;
+    const now = new Date().toISOString();
+    if (live) { await sb.from('notifications').update({ read_at: now }).is('read_at', null); return }
+    const all = ls.get('leoNotes', []);
+    all.forEach(n => { if (!n.read_at && (n.to === user.id || (admin && n.to === 'admin'))) n.read_at = now });
+    ls.set('leoNotes', all);
+  }
+  let rtChannel = null;
+  function watchNotifications() {
+    if (live) {
+      if (rtChannel || !user) return;
+      rtChannel = sb.channel('notes-' + user.id)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, p => fireNotes(p.new))
+        .subscribe();
+    }
+  }
+  window.addEventListener('storage', e => {
+    if (e.key !== 'leoNotes' || !user) return;
+    const n = ls.get('leoNotes', [])[0];
+    if (n && (n.to === user.id || (admin && n.to === 'admin'))) fireNotes(n);
+  });
 
   /* ---------- portfolio ---------- */
   async function listWorks() {
@@ -396,6 +448,6 @@
     live, STATUSES, LABEL, ready, signUp, signInPassword, resetPassword, updatePassword, signInGoogle, signOut,
     createOrder, myOrders, allOrders, setStatus, updateOrder, getProfile, saveProfile, seedDemoOrders,
     listWorks, saveWork, deleteWork, categories, moveCategory, renameCategory, listServices, saveService, deleteService, moveItem, resetDemo,
-    user: () => user, isAdmin: () => admin, inRecovery: () => recovery, onAuth: f => listeners.push(f)
+    user: () => user, isAdmin: () => admin, inRecovery: () => recovery, listNotifications, markNotificationsRead, watchNotifications, onNotify: f => noteListeners.push(f), onAuth: f => listeners.push(f)
   };
 })();

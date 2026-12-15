@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
 <nav><div class="w">
@@ -36,7 +36,7 @@
    <div class="dash">
     <aside class="side">
       <div class="sideh"><b>Studio</b><span class="muted" id="who"></span></div>
-      <div class="sidenav" id="tabs"><button data-t="overview" aria-pressed="true">Overview</button><button data-t="orders" aria-pressed="false">Orders <span class="pill" id="activeCount"></span></button><button data-t="works" aria-pressed="false">Showcase</button><button data-t="services" aria-pressed="false">Services</button></div>
+      <div class="sidenav" id="tabs"><button data-t="overview" aria-pressed="true">Overview</button><button data-t="orders" aria-pressed="false">Orders <span class="pill" id="activeCount"></span></button><button data-t="works" aria-pressed="false">Showcase</button><button data-t="services" aria-pressed="false">Services</button><button data-t="notes" aria-pressed="false">Notifications <span class="pill" id="noteCount"></span></button></div>
       <div class="sidef"><button id="out">Sign out</button></div>
     </aside>
     <div class="dmain">
@@ -77,6 +77,11 @@
       <div id="works"></div>
     </div>
 
+    <div id="p-notes" hidden>
+      <h1 class="dh">Notifications</h1>
+      <div id="notes"></div>
+    </div>
+
     <div id="p-services" hidden>
       <h1 class="dh">Services</h1>
       <form class="ed" id="sForm" novalidate>
@@ -110,16 +115,17 @@
   <div id="odBody"></div>
 </dialog>
 
-<script src="js/config.js?v=17"></script>
-<script src="js/store.js?v=17"></script>
-<script src="js/auth.js?v=17"></script>
+<script src="js/config.js?v=18"></script>
+<script src="js/store.js?v=18"></script>
+<script src="js/notify.js?v=18"></script>
+<script src="js/auth.js?v=18"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const usd=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const day=iso=>new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-let tab='overview',works=[],services=[],editW=null,editS=null,imgs=null;
+let notify=null,tab='overview',works=[],services=[],editW=null,editS=null,imgs=null;
 
 /* ---------- layout ---------- */
 async function draw(){
@@ -130,7 +136,9 @@ async function draw(){
   if(!a)return;
   $('#demoNote2').hidden=Store.live;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
-  ['overview','orders','works','services'].forEach(t=>$('#p-'+t).hidden=t!==tab);
+  ['overview','orders','works','services','notes'].forEach(t=>$('#p-'+t).hidden=t!==tab);
+  if(!notify)notify=LeoNotify.mount({list:$('#notes'),pill:$('#noteCount'),onOpen:openOrder,onNew:()=>{loadOrders().then(()=>{if(tab==='overview')drawOverview();if(tab==='orders')drawOrders()})}});
+  if(tab==='notes'){await notify.refresh();notify.markRead()}
   if(tab==='overview')await drawOverview();
   if(tab==='orders')await drawOrders();
   if(tab==='works')await drawWorks();
@@ -168,7 +176,8 @@ async function drawOrders(){
     el.innerHTML=list.map(orow).join('')||'<p class="muted">No orders here.</p>';
   }catch(e){fail(el,e)}
 }
-function openOrder(key){
+async function openOrder(key){
+  if(!orders.some(x=>String(x.key)===String(key)))await loadOrders();
   const o=orders.find(x=>String(x.key)===String(key));if(!o)return;
   $('#odTitle').textContent=o.id;
   $('#odBody').innerHTML=`<div class="odh"><b>${esc(o.name)}</b><a href="mailto:${esc(o.email)}">${esc(o.email)}</a><span class="muted">${day(o.created_at)} · ${esc(o.method)}</span></div>

@@ -402,3 +402,21 @@ body:has(.acc.wide) nav .w,body:has(.acc.wide) footer.w{max-width:1240px}
 #recent .orow{grid-template-columns:minmax(0,1fr) auto auto}
 #recent .oid{display:none}
 .hero .shot video{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:86vh;object-fit:cover;background:#2b3238;cursor:zoom-in}
+
+/* notifications */
+.nlist{border-top:1px solid var(--line)}
+.nrow{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:14px;align-items:start;width:100%;text-align:left;padding:16px 8px;border-bottom:1px solid var(--line);font-size:14px}
+.nrow:hover{background:color-mix(in srgb,var(--line) 50%,transparent)}
+.nc{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nc b{font-weight:500;font-size:15px}
+.nc .muted{overflow-wrap:anywhere}
+.nt{font-size:13px;white-space:nowrap}
+.ndot{width:8px;height:8px;border-radius:50%;margin-top:7px;background:transparent}
+.nrow.unread .ndot{background:var(--ink)}
+.nrow.unread{background:color-mix(in srgb,var(--line) 35%,transparent)}
+.ndot.nav{display:inline-block;margin:0 0 0 6px;vertical-align:middle;background:var(--ink);transform:translateY(-2px)}
+.nalert{margin:0 0 16px}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100% - 32px))}
+.toast{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--ink);color:var(--bg);border-radius:8px;padding:14px 16px;font-size:14px;box-shadow:0 8px 24px #0003;animation:pop .2s ease-out}
+.toast b{font-weight:500}
+.toast span{opacity:.75}

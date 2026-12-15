@@ -20,3 +20,11 @@ With `js/config.js` left empty, everything runs in the visitor's browser (localS
    `update public.profiles set is_admin = true where email = 'you@example.com';`
 5. **Payments**: create a Stripe Payment Link and/or PayPal.me link and put them in `js/config.js`. Mark orders as Paid in the studio view after checking the payment. (Automatic payment confirmation needs a webhook, e.g. a Supabase Edge Function – a later step.)
 6. **GitHub Pages**: repository Settings > Pages > Deploy from branch `main`, folder `/ (root)`.
+
+## Notifications
+- **In the dashboards** (works as soon as Supabase is connected): a new order alerts the studio; status changes, delivery links, payments and studio notes alert the client. Rows are created by database triggers in `supabase/schema.sql` (table `notifications`) and arrive live through Supabase Realtime, with a toast and an optional desktop alert.
+- **By email** (optional):
+  1. Create a free account at resend.com, verify your sending domain and create an API key.
+  2. Install the Supabase CLI, then `supabase functions deploy notify-email --no-verify-jwt`.
+  3. In Supabase > Edge Functions > Secrets set `RESEND_API_KEY`, `FROM_EMAIL`, `SITE_URL` and `WEBHOOK_SECRET` (any long random text).
+  4. In Supabase > Database > Webhooks create a webhook: table `notifications`, event Insert, type Supabase Edge Functions, function `notify-email`, header `x-webhook-secret` = the same secret.

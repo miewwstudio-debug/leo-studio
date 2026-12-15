@@ -27,7 +27,13 @@
   mb.addEventListener('click', () => { const o = mm.hidden; mm.hidden = !o; mb.setAttribute('aria-expanded', o); mb.textContent = o ? 'Close' : 'Menu' });
   const nav = document.querySelector('nav'); const onScroll = () => nav.classList.toggle('s', scrollY > 8);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  const setAcct = () => { const u = window.Store && Store.user(); $('#acct').textContent = u ? 'Dashboard' : 'Sign in' };
+  const setAcct = async () => {
+    const u = window.Store && Store.user(), a = $('#acct');
+    a.textContent = u ? 'Dashboard' : 'Sign in';
+    if (!u || !Store.listNotifications) return;
+    try { const n = (await Store.listNotifications()).filter(x => !x.read_at).length; if (n) a.insertAdjacentHTML('beforeend', `<span class="ndot nav" title="${n} new notification${n > 1 ? 's' : ''}"></span>`) } catch (e) {}
+  };
+  if (window.Store && Store.onNotify) Store.onNotify(() => setAcct());
 
   /* ---------- artwork viewer ---------- */
   const HERO = { title: 'Background Showcase 1', category: 'Background', alt: 'A ruined city in golden light, a small figure standing among the rubble', srcset: 'img/showcase-1-800.webp 800w, img/showcase-1-1280.webp 1280w, img/showcase-1-1920.webp 1920w', src1600: 'img/showcase-1-1920.webp' };
