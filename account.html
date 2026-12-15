@@ -10,14 +10,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
-<body>
+<body data-page="account">
 
-<nav><div class="w">
-  <a class="logo" href="index.html">Leo Studio</a>
-  <a class="n" href="index.html#work">Work</a><a class="n" href="index.html#services">Services</a>
-</div></nav>
 
 <main class="w acc">
   <section id="signin" hidden style="padding:0">
@@ -40,8 +36,9 @@
   </section>
 </main>
 
-<script src="js/config.js?v=8"></script>
-<script src="js/store.js?v=8"></script>
+<script src="js/config.js?v=9"></script>
+<script src="js/store.js?v=9"></script>
+<script src="js/site.js?v=9"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -70,7 +67,7 @@ async function draw(){
   $('#list').innerHTML='<p class="muted">Loading…</p>';
   try{
     const list=tab==='studio'?await Store.allOrders():await Store.myOrders();
-    $('#list').innerHTML=list.length?list.map(o=>row(o,tab==='studio')).join(''):`<p class="muted">No orders yet. <a href="index.html#services">Browse services</a></p>`;
+    $('#list').innerHTML=list.length?list.map(o=>row(o,tab==='studio')).join(''):`<p class="muted">No orders yet. <a href="services.html">Browse services</a></p>`;
   }catch(e){$('#list').innerHTML='<p class="err">Could not load orders.</p>'}
 }
 

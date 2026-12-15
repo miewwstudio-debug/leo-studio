@@ -3,7 +3,9 @@
 Portfolio and commission shop for Leo Studio. Static site (GitHub Pages) + Supabase for client sign-in and orders.
 
 ## Pages
-- `index.html` – portfolio, services (USD), cart, checkout. Clients sign in with email before placing an order.
+- `index.html` – home: hero, selected work, featured services.
+- `work.html`, `about.html`, `services.html`, `contact.html` – one page per menu item.
+- `js/site.js` – shared menu, footer, cart, checkout and artwork viewer used by every public page. Clients sign in with email before placing an order.
 - `account.html` – clients see their orders and progress.
 - `admin.html` – studio only: manage orders and their status, upload/reorder/delete portfolio artworks (resized to WebP in the browser), and add/edit/hide services and prices.
 

@@ -247,3 +247,26 @@ dialog.svc{width:min(640px,calc(100% - 24px))}
 .asec .arow:first-of-type{border-top:0}
 .noimg{width:120px;aspect-ratio:16/9;background:var(--line);border-radius:2px}
 @media(max-width:560px){.noimg{width:96px}}
+
+/* multi-page */
+nav a[aria-current=page]{color:var(--ink)}
+nav .n[aria-current=page]{border-bottom:1px solid var(--ink)}
+#mmenu a[aria-current=page]{font-weight:500}
+.ph{padding-top:clamp(48px,8vw,104px);padding-bottom:clamp(32px,5vw,56px)}
+.ph h1{font-size:clamp(40px,6.5vw,76px);letter-spacing:-.035em;line-height:1}
+.ph p{max-width:34em;color:var(--muted);margin:18px 0 0}
+.ph .secnav{margin:28px 0 0}
+.psh h2{margin:0;font-size:clamp(20px,2.2vw,24px);font-weight:500;color:var(--ink);letter-spacing:-.01em}
+.cta.sm{margin-top:0;font-size:15px}
+.endband{display:flex;justify-content:space-between;align-items:center;gap:16px 32px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:clamp(40px,6vw,72px)}
+.endband h2{margin:0;font-size:clamp(28px,4vw,44px);color:var(--ink);font-weight:500;letter-spacing:-.03em}
+.endband .cta{margin-top:0;font-size:17px}
+.big-mail{display:inline-block;font-size:clamp(28px,5vw,56px);letter-spacing:-.03em;text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:6px;word-break:break-word}
+.big-mail:hover{border-bottom-color:var(--ink)}
+.shot figcaption{padding-top:10px;font-size:13px;color:var(--muted)}
+.steps2{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:28px}
+.steps2 li{border-top:1px solid var(--ink);padding-top:14px;counter-increment:s}
+.steps2 b{display:block;font-weight:500;font-size:18px;margin-bottom:6px}
+.steps2 span{color:var(--muted);font-size:15px}
+footer.w{padding-top:clamp(72px,10vw,128px);padding-bottom:32px;margin-top:0}
+.facts2 dd a{color:inherit}
