@@ -98,7 +98,7 @@
   };
 
   // Create a client account. Returns { confirm: true } when Supabase wants the email confirmed first.
-  async function signUp(email, password, name, page = 'account.html') {
+  async function signUp(email, password, name, page = 'dashboard.html') {
     email = cleanEmail(email); checkPw(password); name = String(name || '').trim().slice(0, 80);
     if (live) {
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: redirect(page) } });
@@ -126,7 +126,7 @@
     await demoLogin(email);
   }
 
-  async function resetPassword(email, page = 'account.html') {
+  async function resetPassword(email, page = 'dashboard.html') {
     email = cleanEmail(email);
     if (!live) throw new Error('Password reset by email works once Supabase is connected.');
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect(page) });
@@ -141,7 +141,7 @@
     acc[e] = { ...(acc[e] || {}), hash: await hash(e, password) }; ls.set('leoAccounts', acc);
   }
 
-  async function signInGoogle(page = 'account.html') {
+  async function signInGoogle(page = 'dashboard.html') {
     if (!live) throw new Error('Google sign-in works once Supabase is connected.');
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect(page) } });
     if (error) throw error;

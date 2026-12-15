@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body>
 <nav><div class="w">
@@ -28,7 +28,7 @@
 
   <section id="noaccess" hidden style="padding:0">
     <h1>Studio only</h1>
-    <p class="muted">This page is for the studio. You are signed in as <span id="who2"></span>. <a href="account.html">Go to your orders</a></p>
+    <p class="muted">This page is for the studio. You are signed in as <span id="who2"></span>. <a href="dashboard.html">Go to your orders</a></p>
     <button class="link" id="out2">Sign out</button>
   </section>
 
@@ -36,7 +36,7 @@
    <div class="dash">
     <aside class="side">
       <div class="sideh"><b>Studio</b><span class="muted" id="who"></span></div>
-      <div class="sidenav" id="tabs"><button data-t="overview" aria-pressed="true">Overview</button><button data-t="orders" aria-pressed="false">Orders <span class="pill" id="activeCount"></span></button><button data-t="works" aria-pressed="false">Portfolio</button><button data-t="services" aria-pressed="false">Services</button></div>
+      <div class="sidenav" id="tabs"><button data-t="overview" aria-pressed="true">Overview</button><button data-t="orders" aria-pressed="false">Orders <span class="pill" id="activeCount"></span></button><button data-t="works" aria-pressed="false">Showcase</button><button data-t="services" aria-pressed="false">Services</button></div>
       <div class="sidef"><button id="out">Sign out</button></div>
     </aside>
     <div class="dmain">
@@ -58,7 +58,7 @@
     </div>
 
     <div id="p-works" hidden>
-      <h1 class="dh">Portfolio</h1>
+      <h1 class="dh">Showcase</h1>
       <form class="ed" id="wForm" novalidate>
         <h3 id="wHead">Add artwork</h3>
         <div class="ed2">
@@ -70,7 +70,7 @@
             <label>Description for screen readers<input id="wAlt" maxlength="200" placeholder="What is in the picture"></label>
             <label class="chk"><input type="checkbox" id="wWide"> Show wide (full row)</label>
             <div class="err" id="wErr"></div>
-            <div class="acts"><button class="btn" type="submit" id="wSave">Add to portfolio</button><button class="link" type="button" id="wCancel" hidden>Cancel</button></div>
+            <div class="acts"><button class="btn" type="submit" id="wSave">Add to showcase</button><button class="link" type="button" id="wCancel" hidden>Cancel</button></div>
           </div>
         </div>
       </form>
@@ -110,9 +110,9 @@
   <div id="odBody"></div>
 </dialog>
 
-<script src="js/config.js?v=15"></script>
-<script src="js/store.js?v=15"></script>
-<script src="js/auth.js?v=15"></script>
+<script src="js/config.js?v=16"></script>
+<script src="js/store.js?v=16"></script>
+<script src="js/auth.js?v=16"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -226,7 +226,7 @@ $('#wFile').addEventListener('change',e=>pick(e.target.files[0]));
 ['dragover','dragenter'].forEach(t=>$('#drop').addEventListener(t,e=>{e.preventDefault();$('#drop').classList.add('over')}));
 ['dragleave','drop'].forEach(t=>$('#drop').addEventListener(t,()=>$('#drop').classList.remove('over')));
 $('#drop').addEventListener('drop',e=>{e.preventDefault();pick(e.dataTransfer.files[0])});
-function resetW(){editW=null;imgs=null;$('#wForm').reset();$('#wCat').value='Background';$('#wPrev').hidden=true;$('#dropText').textContent='Choose or drop an image (PNG, JPG or WebP)';$('#wHead').textContent='Add artwork';$('#wSave').textContent='Add to portfolio';$('#wCancel').hidden=true;$('#wErr').textContent=''}
+function resetW(){editW=null;imgs=null;$('#wForm').reset();$('#wCat').value='Background';$('#wPrev').hidden=true;$('#dropText').textContent='Choose or drop an image (PNG, JPG or WebP)';$('#wHead').textContent='Add artwork';$('#wSave').textContent='Add to showcase';$('#wCancel').hidden=true;$('#wErr').textContent=''}
 $('#wCancel').addEventListener('click',resetW);
 $('#wForm').addEventListener('submit',async e=>{
   e.preventDefault();

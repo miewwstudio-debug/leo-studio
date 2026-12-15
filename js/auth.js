@@ -5,7 +5,7 @@
   const okMail = m => /^\S+@\S+\.\S+$/.test(m);
 
   function mount(el, opt = {}) {
-    const page = opt.page || 'account.html';
+    const page = opt.page || 'dashboard.html';
     const C = window.LEO_CONFIG || {};
     let mode = opt.start || 'in';
     el.classList.add('authbox');

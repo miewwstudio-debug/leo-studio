@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard · Leo Studio</title>
+<meta name="claude:search" content="Client account page for Leo Studio: sign in with email, see your commission orders and their progress from payment to sketch, revision and final. The studio sees every order and updates its status. Minimal black and white layout.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23111214%27/%3E%3Cpath d=%27M10 8v16h12v-3h-9V8z%27 fill=%27%23fafaf8%27/%3E%3C/svg%3E">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=16">
+</head>
+<body data-page="dashboard">
+
+
+<main class="w acc wide">
+  <section id="signin" hidden style="padding:0">
+    <h1>Dashboard</h1>
+    <p class="muted" style="margin:0;max-width:30em">Sign in to follow your orders, pay what is due and download your files. New here? Create an account in a minute.</p>
+    <div id="authBox"></div>
+  </section>
+
+  <div id="dash" class="dash" hidden>
+    <aside class="side">
+      <div class="sideh"><b id="hello">Dashboard</b><span class="muted" id="who"></span></div>
+      <div class="sidenav" id="tabs"><button data-t="overview" aria-pressed="true">Overview</button><button data-t="orders" aria-pressed="false">Orders <span class="pill" id="activeCount"></span></button><button data-t="payments" aria-pressed="false">Payments <span class="pill" id="dueCount"></span></button><button data-t="downloads" aria-pressed="false">Downloads</button><button data-t="profile" aria-pressed="false">Profile</button></div>
+      <div class="sidef"><a href="services.html">New order</a><a href="admin.html" id="adminLink" hidden>Studio admin</a><button id="out">Sign out</button></div>
+    </aside>
+    <div class="dmain">
+      <p class="note" id="demoNote2" hidden>Demo mode: orders are saved only in this browser. <button class="link" id="seedDemo" style="font-size:13px">Add sample orders</button></p>
+
+      <section class="panelx" id="p-overview">
+        <h1 class="dh">Overview</h1>
+        <div class="stats" id="stats"></div>
+        <h2 class="h2s">In progress</h2>
+        <div id="active"></div>
+      </section>
+
+      <section class="panelx" id="p-orders" hidden>
+        <h1 class="dh">Orders</h1>
+        <div id="cOrders"></div>
+      </section>
+
+      <section class="panelx" id="p-payments" hidden>
+        <h1 class="dh">Payments</h1>
+        <div id="pay"></div>
+        <p class="muted" id="payNote" style="font-size:14px;margin-top:16px"></p>
+      </section>
+
+      <section class="panelx" id="p-downloads" hidden>
+        <h1 class="dh">Downloads</h1>
+        <div id="dl"></div>
+      </section>
+
+      <section class="panelx" id="p-profile" hidden>
+        <h1 class="dh">Profile</h1>
+        <form class="auth" id="pForm" novalidate style="max-width:420px">
+          <label>Name<input id="pName" autocomplete="name" maxlength="80"></label>
+          <label>Email<input id="pMail" type="email" disabled></label>
+          <button class="btn" type="submit">Save</button>
+          <div class="err" id="pErr" role="status"></div>
+        </form>
+        <h2 class="h2s" style="margin-top:48px">Change password</h2>
+        <form class="auth" id="pwForm" novalidate style="max-width:420px;margin-top:0">
+          <label>New password<input id="pw1" type="password" autocomplete="new-password" minlength="8"></label>
+          <small class="muted" style="margin-top:-8px">At least 8 characters.</small>
+          <button class="btn ghost" type="submit">Update password</button>
+          <div class="err" id="pwErr" role="status"></div>
+        </form>
+      </section>
+    </div>
+  </div>
+</main>
+
+<dialog id="cd" class="panel" aria-label="Order details">
+  <div class="top"><span id="cdTitle">Order</span><button class="x" data-close aria-label="Close">×</button></div>
+  <div id="cdBody"></div>
+</dialog>
+
+<script src="js/config.js?v=16"></script>
+<script src="js/store.js?v=16"></script>
+<script src="js/auth.js?v=16"></script>
+<script src="js/site.js?v=16"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const C=window.LEO_CONFIG||{};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>{n=Number(n)||0;return '$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})};
+const day=iso=>new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const paid=o=>Number(o.paid_amount)||0;
+const due=o=>Math.max(0,(Number(o.total)||0)-paid(o));
+const items=o=>(o.items||[]).map(x=>`${esc(x.name)}${x.qty>1?' ×'+esc(x.qty):''}`).join(', ');
+const track=o=>{const i=Store.STATUSES.indexOf(o.status);return `<div class="track" aria-hidden="true">${Store.STATUSES.map((_,k)=>`<span class="${k<=i?'on':''}"></span>`).join('')}</div>`};
+const stage=o=>`<span class="st st-${esc(o.status)}">${esc(Store.LABEL[o.status]||o.status)}</span>`;
+const empty=t=>`<p class="muted">${t} <a href="services.html">Browse services</a></p>`;
+let tab='overview',orders=[];
+
+function orow(o){
+  return `<button class="orow" data-o="${esc(o.key)}"><span class="oc"><b>${items(o)||'Order'}</b><span class="muted">${esc(o.id)} · ${day(o.created_at)}</span></span><span class="oid muted">${o.studio_note?'New note from the studio':''}</span>${stage(o)}<span class="amt">${usd(o.total)}${due(o)?`<small class="muted">${usd(due(o))} due</small>`:'<small class="muted">Paid</small>'}</span></button>`;
+}
+
+function render(){
+  const active=orders.filter(o=>o.status!=='delivered');
+  const owing=orders.filter(o=>due(o)>0);
+  const done=orders.filter(o=>o.status==='delivered'||o.status==='final');
+  $('#activeCount').textContent=active.length||'';
+  $('#dueCount').textContent=owing.length||'';
+  $('#stats').innerHTML=[
+    ['Active orders',active.length,active.length?'In the studio now':'Nothing in progress'],
+    ['Amount due',usd(owing.reduce((t,o)=>t+due(o),0)),owing.length?`Across ${owing.length} order${owing.length>1?'s':''}`:'All settled'],
+    ['Delivered',orders.filter(o=>o.status==='delivered').length,'Ready to download']
+  ].map(([l,v,s])=>`<div class="stat"><span class="muted">${l}</span><b>${v}</b><small class="muted">${s}</small></div>`).join('');
+
+  $('#active').innerHTML=active.length?active.map(o=>`<button class="card2" data-o="${esc(o.key)}">
+    <span class="c2h"><b>${items(o)||'Order'}</b>${stage(o)}</span>
+    <span class="muted" style="font-size:13px">${esc(o.id)} · ordered ${day(o.created_at)}</span>
+    ${track(o)}
+    <span class="c2s muted">${Store.STATUSES.map(s=>`<i${s===o.status?' class="on"':''}>${esc(Store.LABEL[s])}</i>`).join('')}</span>
+    ${o.studio_note?`<span class="c2n"><span class="muted">From the studio</span>${esc(o.studio_note)}</span>`:''}
+  </button>`).join(''):empty('No orders in progress.');
+
+  $('#cOrders').innerHTML=orders.length?orders.map(orow).join(''):empty('No orders yet.');
+
+  $('#pay').innerHTML=orders.length?`<div class="tblw"><table class="ptable"><thead><tr><th>Order</th><th>Total</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>${orders.map(o=>`<tr><td><b>${esc(o.id)}</b><br><span class="muted">${items(o)}</span></td><td>${usd(o.total)}</td><td>${usd(paid(o))}</td><td>${due(o)?`<b>${usd(due(o))}</b>`:'<span class="muted">0</span>'}</td><td>${due(o)?payBtn(o):'<span class="st">Paid</span>'}</td></tr>`).join('')}</tbody></table></div>`:empty('No payments yet.');
+  $('#payNote').textContent=(C.PAYMENT_LINK_CARD||C.PAYMENT_LINK_PAYPAL)?'Payments open on the provider\'s secure page. The studio confirms them here within a day.':'Online payment is not connected yet. The studio will send you a payment link by email.';
+
+  const files=done.filter(o=>o.delivery_url);
+  $('#dl').innerHTML=files.length?files.map(o=>`<div class="dlrow"><span class="oc"><b>${items(o)}</b><span class="muted">${esc(o.id)} · ${day(o.created_at)}</span></span><a class="btn" href="${esc(o.delivery_url)}" target="_blank" rel="noopener">Download files</a></div>`).join(''):`<p class="muted">Final files appear here once an order is delivered.</p>`;
+}
+function payBtn(o){
+  const link=o.method==='PayPal'?C.PAYMENT_LINK_PAYPAL:C.PAYMENT_LINK_CARD;
+  return link&&/^https:\/\//.test(link)?`<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">Pay ${usd(due(o))}</a>`:'<span class="muted" style="font-size:13px">Link by email</span>';
+}
+
+function openOrder(key){
+  const o=orders.find(x=>x.key===key);if(!o)return;
+  $('#cdTitle').textContent=o.id;
+  $('#cdBody').innerHTML=`<div class="odh"><b>${items(o)}</b><span class="muted">Ordered ${day(o.created_at)} · ${esc(o.method)}</span></div>
+  ${stage(o)}${track(o)}
+  ${o.studio_note?`<div class="brief" style="margin-top:20px"><span class="muted">From the studio</span><p>${esc(o.studio_note)}</p></div>`:''}
+  <table class="mini">${(o.items||[]).map(x=>`<tr><td>${esc(x.name)}${x.qty>1?' ×'+esc(x.qty):''}</td><td>${usd(x.price*x.qty)}</td></tr>`).join('')}
+  <tr><td>Total</td><td>${usd(o.total)}</td></tr><tr><td>Paid</td><td>${usd(paid(o))}</td></tr><tr><td><b>Due</b></td><td><b>${usd(due(o))}</b></td></tr></table>
+  ${o.brief?`<div class="brief"><span class="muted">Your brief</span><p>${esc(o.brief)}</p></div>`:''}
+  ${o.delivery_url&&(o.status==='delivered'||o.status==='final')?`<a class="btn" href="${esc(o.delivery_url)}" target="_blank" rel="noopener">Download files</a>`:''}`;
+  $('#cd').showModal();
+}
+
+function show(t){
+  tab=t;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  document.querySelectorAll('.panelx').forEach(p=>p.hidden=p.id!=='p-'+t);
+  if(t==='profile')loadProfile();
+}
+async function loadProfile(){
+  try{const p=await Store.getProfile();$('#pName').value=p?.name||'';$('#pMail').value=p?.email||''}catch(e){}
+}
+
+async function draw(){
+  const u=Store.user();
+  if(u&&Store.inRecovery()){$('#signin').hidden=false;$('#dash').hidden=true;
+    LeoAuth.mount($('#authBox'),{start:'newpw',onPassword:()=>{location.replace('dashboard.html')}});return}
+  $('#signin').hidden=!!u;$('#dash').hidden=!u;
+  if(!u)return;
+  $('#who').textContent=u.email;
+  $('#adminLink').hidden=!Store.isAdmin();
+  try{const p=await Store.getProfile();$('#hello').textContent=p?.name?'Hi, '+p.name:'Dashboard'}catch(e){}
+  try{orders=await Store.myOrders();render()}
+  catch(e){$('#active').innerHTML='<p class="err">Could not load your orders.</p>'}
+  show(tab);
+}
+
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){e.preventDefault();openOrder(b.dataset.o)}});
+$('#cd [data-close]').addEventListener('click',()=>$('#cd').close());
+$('#out').addEventListener('click',()=>Store.signOut());
+$('#pForm').addEventListener('submit',async e=>{e.preventDefault();$('#pErr').textContent='Saving…';
+  try{await Store.saveProfile({name:$('#pName').value});$('#pErr').textContent='Saved.';draw()}
+  catch(err){$('#pErr').textContent=err.message||'Could not save.'}});
+$('#seedDemo').addEventListener('click',()=>{Store.seedDemoOrders();draw()});
+
+$('#demoNote2').hidden=Store.live;
+const auth=LeoAuth.mount($('#authBox'),{page:'dashboard.html'});
+$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();$('#pwErr').textContent='Saving…';
+  try{await Store.updatePassword($('#pw1').value);$('#pw1').value='';$('#pwErr').textContent='Password updated.'}
+  catch(err){$('#pwErr').textContent=err.message||'Could not update.'}});
+Store.onAuth(draw);
+Store.ready().then(draw).catch(()=>{$('#signin').hidden=false;$('#authBox').insertAdjacentHTML('beforeend','<p class="err">Sign-in is unavailable right now.</p>')});
+}
+</script>
+</body>
+</html>

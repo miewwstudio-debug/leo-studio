@@ -1,5 +1,5 @@
 // Shared shell for every public page: navigation, footer, cart, checkout, artwork viewer, service details.
-// A page opts in with <body data-page="work"> (active nav item) and, for the shop parts, data-shop.
+// A page opts in with <body data-page="showcase"> (active nav item) and, for the shop parts, data-shop.
 (() => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,26 +8,26 @@
   const page = document.body.dataset.page || '';
   const shop = 'shop' in document.body.dataset;
 
-  const PAGES = [['work.html', 'work', 'Work'], ['about.html', 'about', 'About'], ['services.html', 'services', 'Services'], ['contact.html', 'contact', 'Contact']];
+  const PAGES = [['showcase.html', 'showcase', 'Showcase'], ['about.html', 'about', 'About'], ['services.html', 'services', 'Services'], ['contact.html', 'contact', 'Contact']];
   const link = ([href, key, label]) => `<a class="n" href="${href}"${key === page ? ' aria-current="page"' : ''}>${label}</a>`;
 
   /* ---------- shell ---------- */
   document.body.insertAdjacentHTML('afterbegin', `<nav><div class="w">
   <a class="logo" href="index.html">Leo Studio</a>
   ${PAGES.map(link).join('')}
-  <a id="acct" href="account.html" style="font-size:15px"${page === 'account' ? ' aria-current="page"' : ''}>Sign in</a>
+  <a id="acct" href="dashboard.html" style="font-size:15px"${page === 'dashboard' ? ' aria-current="page"' : ''}>Sign in</a>
   ${shop ? '<button id="cartBtn" style="font-size:15px;min-height:44px">Cart (<span id="count" style="display:inline-block">0</span>)</button>' : ''}
   <button id="menuBtn" aria-expanded="false" aria-controls="mmenu">Menu</button>
 </div>
-<div id="mmenu" class="w" hidden>${PAGES.map(p => `<a href="${p[0]}"${p[1] === page ? ' aria-current="page"' : ''}>${p[2]}</a>`).join('')}<a href="account.html">Client account</a></div>
+<div id="mmenu" class="w" hidden>${PAGES.map(p => `<a href="${p[0]}"${p[1] === page ? ' aria-current="page"' : ''}>${p[2]}</a>`).join('')}<a href="dashboard.html">Dashboard</a></div>
 </nav>`);
-  document.body.insertAdjacentHTML('beforeend', `<footer class="w"><span>© 2026 Leo Studio</span><span class="fl"><a href="terms.html">Terms</a><a href="terms.html#privacy">Privacy</a><a href="account.html">Client account</a></span></footer>`);
+  document.body.insertAdjacentHTML('beforeend', `<footer class="w"><span>© 2026 Leo Studio</span><span class="fl"><a href="terms.html">Terms</a><a href="terms.html#privacy">Privacy</a><a href="dashboard.html">Client dashboard</a></span></footer>`);
 
   const mb = $('#menuBtn'), mm = $('#mmenu');
   mb.addEventListener('click', () => { const o = mm.hidden; mm.hidden = !o; mb.setAttribute('aria-expanded', o); mb.textContent = o ? 'Close' : 'Menu' });
   const nav = document.querySelector('nav'); const onScroll = () => nav.classList.toggle('s', scrollY > 8);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  const setAcct = () => { const u = window.Store && Store.user(); $('#acct').textContent = u ? 'Account' : 'Sign in' };
+  const setAcct = () => { const u = window.Store && Store.user(); $('#acct').textContent = u ? 'Dashboard' : 'Sign in' };
 
   /* ---------- artwork viewer ---------- */
   const HERO = { title: 'Background Showcase 1', category: 'Background', alt: 'A ruined city in golden light, a small figure standing among the rubble', srcset: 'img/showcase-1-800.webp 800w, img/showcase-1-1280.webp 1280w, img/showcase-1-1920.webp 1920w', src1600: 'img/showcase-1-1920.webp' };
@@ -184,7 +184,7 @@
       catch (err) { $('#err').textContent = err.message || 'Could not place the order.'; $('#payBtn').disabled = false; return }
       $('#payBtn').disabled = false;
       const payLink = method === 'PayPal' ? C.PAYMENT_LINK_PAYPAL : C.PAYMENT_LINK_CARD;
-      $('#doneBody').innerHTML = `<h1 style="font-size:28px">Thank you, ${esc(n)}.</h1><p class="muted" style="margin:0">Order ${esc(o.id)}. ${usd(amt)} via ${esc(method)}${rest ? `, remaining ${usd(rest)} due on delivery` : ''}.</p>${payLink ? `<a class="btn" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="${esc(payLink)}" target="_blank" rel="noopener">Pay ${usd(amt)}</a>` : '<p class="note" style="margin:0">Payment is not connected yet, so nothing was charged.</p>'}<a href="account.html" style="font-size:15px">Track this order in your account</a><button class="btn" data-close style="background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)">Done</button>`;
+      $('#doneBody').innerHTML = `<h1 style="font-size:28px">Thank you, ${esc(n)}.</h1><p class="muted" style="margin:0">Order ${esc(o.id)}. ${usd(amt)} via ${esc(method)}${rest ? `, remaining ${usd(rest)} due on delivery` : ''}.</p>${payLink ? `<a class="btn" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="${esc(payLink)}" target="_blank" rel="noopener">Pay ${usd(amt)}</a>` : '<p class="note" style="margin:0">Payment is not connected yet, so nothing was charged.</p>'}<a href="dashboard.html" style="font-size:15px">Track this order in your account</a><button class="btn" data-close style="background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)">Done</button>`;
       $('#doneBody [data-close]').addEventListener('click', () => $('#done').close());
       cart = {}; drawCart(); $('#form').reset();
       $('#checkout').close(); $('#done').showModal();
