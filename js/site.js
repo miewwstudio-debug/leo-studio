@@ -21,7 +21,7 @@
 </div>
 <div id="mmenu" class="w" hidden>${PAGES.map(p => `<a href="${p[0]}"${p[1] === page ? ' aria-current="page"' : ''}>${p[2]}</a>`).join('')}<a href="dashboard.html">Dashboard</a></div>
 </nav>`);
-  document.body.insertAdjacentHTML('beforeend', `<footer class="w"><span>© 2026 Leo Studio</span><span class="fl"><a href="terms.html">Terms</a><a href="terms.html#privacy">Privacy</a><a href="dashboard.html">Client dashboard</a></span></footer>`);
+  document.body.insertAdjacentHTML('beforeend', `<footer class="w"><span>© 2026 Leo Studio</span><span class="fl"><a href="terms.html">Terms</a><a href="terms.html#privacy">Privacy</a><a href="dashboard.html">Dashboard</a></span></footer>`);
 
   const mb = $('#menuBtn'), mm = $('#mmenu');
   mb.addEventListener('click', () => { const o = mm.hidden; mm.hidden = !o; mb.setAttribute('aria-expanded', o); mb.textContent = o ? 'Close' : 'Menu' });
@@ -74,7 +74,7 @@
 
   function drawWorks(el, works, { grouped = true, limit = 0, uniform = false } = {}) {
     gallery = [HERO, ...works];
-    const idx = w => works.indexOf(w) + 1;
+    const idx = w => works.findIndex(v => v === w || (v.id && v.id === w.id)) + 1;
     if (!works.length) { el.innerHTML = '<p class="muted">New work coming soon.</p>'; return }
     if (!grouped) {
       const list = limit ? works.slice(0, limit) : works;
@@ -86,7 +86,7 @@
       if (nav) nav.innerHTML = cats.length > 1 ? cats.map(c => `<a href="#${slug(c)}">${esc(c)} <span class="muted">${works.filter(w => w.category === c).length}</span></a>`).join('') : '';
       el.innerHTML = cats.map(c => {
         const items = works.filter(w => w.category === c);
-        return `<div class="psec" id="${slug(c)}"><div class="psh"><h2>${esc(c)}</h2><span class="muted">${items.length} work${items.length > 1 ? 's' : ''}</span></div><div class="grid">${layout(items).map(x => tile(x, idx(x.w)).replace(`<span class="muted">${esc(x.w.category)}</span>`, '')).join('')}</div></div>`;
+        return `<div class="psec" id="${slug(c)}"><div class="psh"><h2>${esc(c)}</h2><span class="muted">${items.length} work${items.length > 1 ? 's' : ''}</span></div><div class="grid">${layout(items.map(w => ({ ...w, wide: false }))).map(x => tile(x, idx(x.w)).replace(`<span class="muted">${esc(x.w.category)}</span>`, '')).join('')}</div></div>`;
       }).join('');
       if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView() }
     }
